@@ -3,173 +3,330 @@
     <header class="cabecera-juego">
       <div>
         <h1>¡Aventura matemática!</h1>
-        <p>Ayuda al zorrito a completar su aventura.</p>
+        <p>{{ nivelActual.description }}</p>
       </div>
 
       <div class="informacion">
-        <span>⭐ 0 puntos</span>
-        <span>Actividad 1 de 5</span>
+        <span>⭐ {{ puntos }} puntos</span>
+        <span>
+          Actividad {{ numeroActividad }} de
+          {{ nivelActual.activities.length }}
+        </span>
       </div>
     </header>
 
-    <section class="personaje">
-      <div class="imagen-personaje">🦊</div>
+    <ProgressBar
+      :actual="numeroActividad"
+      :total="nivelActual.activities.length"
+    />
 
-      <div class="dialogo">
-        <h2>¡Hola, explorador!</h2>
-        <p>
-          ¡Bienvenido al bosque mágico! Necesito tu ayuda para encontrar los
-          números escondidos.
-        </p>
-      </div>
-    </section>
+    <!-- HISTORIA ARRIBA DE LAS DOS COLUMNAS -->
+    <div class="historia-superior">
+      <StoryCard
+        modo="historia"
+        :personaje="personaje"
+        :nombre-personaje="nivelActual.character"
+        :dialogo="dialogo"
+        :historia="historia"
+      />
+    </div>
 
-    <section class="historia">
-      <h2>🌳 Nuestra primera aventura</h2>
+    <!-- ZONA PRINCIPAL DEL JUEGO -->
+    <section class="zona-juego">
+      <!-- COLUMNA IZQUIERDA: PREGUNTAS -->
+      <aside class="columna-izquierda">
+        <div class="preguntas">
+          <article
+            v-for="(pregunta, index) in preguntasActuales"
+            :key="pregunta.id"
+            class="pregunta"
+          >
+            <!-- ENUNCIADO -->
+            <h3>{{ index + 1 }}. {{ pregunta.text }}</h3>
 
-      <p>
-        Esta mañana, el zorrito salió a pasear por el bosque. Por el camino
-        encontró:
-      </p>
+            <!-- ELEMENTOS PARA CONTAR -->
+            <div v-if="pregunta.type === 'counting'" class="dibujos">
+              <span v-for="numero in pregunta.quantity" :key="numero">
+                {{ pregunta.emoji }}
+              </span>
+            </div>
 
-      <div class="pistas">
-        <div class="pista">
-          <h3>¿Cuántas manzanas hay?</h3>
+            <!-- ZONA DE RESPUESTA -->
+            <div class="bloque-respuesta">
+              <p class="titulo-respuesta">📝 Tu respuesta</p>
 
-          <div class="dibujos">🍎 🍎 🍎</div>
+              <div
+                class="respuesta"
+                :class="comprobarRespuesta(index)"
+                @dragover.prevent
+                @drop.prevent="soltarRespuesta($event, index)"
+              >
+                {{
+                  respuestas[index] === null
+                    ? "Arrastra aquí"
+                    : respuestas[index]
+                }}
+              </div>
+            </div>
+
+            <!-- OPCIONES -->
+            <div class="bloque-opciones">
+              <p class="titulo-opciones">🎯 Elige tu respuesta</p>
+
+              <div class="lista-opciones">
+                <button
+                  v-for="opcion in pregunta.options"
+                  :key="opcion"
+                  draggable="true"
+                  :disabled="actividadSuperada"
+                  @dragstart="arrastrarRespuesta($event, opcion, index)"
+                >
+                  {{ opcion }}
+                </button>
+              </div>
+            </div>
+          </article>
         </div>
+      </aside>
 
-        <div class="pista">
-          <h3>¿Cuántas mariposas hay?</h3>
-
-          <div class="dibujos">🦋 🦋 🦋 🦋 🦋</div>
-        </div>
-      </div>
-
-      <p class="texto-historia">
-        El zorrito encontró
-
-        <span
-          class="hueco"
-          :class="comprobarHueco(0)"
-          @dragover.prevent
-          @drop.prevent="soltarNumero($event, 0)"
+      <!-- COLUMNA DERECHA: ESCENARIO -->
+      <section class="columna-derecha">
+        <section
+          class="escenario"
+          :style="{
+            backgroundImage: `url('${actividadActual.image}')`,
+          }"
         >
-          {{ respuestas[0] || "?" }}
-        </span>
+          <div class="titulo-escenario">
+            <h2>{{ actividadActual.name }}</h2>
+          </div>
 
-        manzanas y
-
-        <span
-          class="hueco"
-          :class="comprobarHueco(1)"
-          @dragover.prevent
-          @drop.prevent="soltarNumero($event, 1)"
-        >
-          {{ respuestas[1] || "?" }}
-        </span>
-
-        mariposas.
-      </p>
-
-      <p class="instruccion">
-        ¡Cuenta los dibujos y arrastra los números a los espacios!
-      </p>
+          <!-- PERSONAJE SUPERPUESTO -->
+          <StoryCard
+            modo="personaje"
+            :personaje="personaje"
+            :nombre-personaje="nivelActual.character"
+            :dialogo="dialogo"
+            :historia="historia"
+          />
+        </section>
+      </section>
     </section>
 
-    <section class="opciones">
-      <h3>Elige los números correctos:</h3>
+    <!-- INSTRUCCIONES -->
+    <p class="instruccion">Arrastra cada opción hasta su zona de respuesta.</p>
 
-      <div class="lista-opciones">
-        <button
-          v-for="numero in opciones"
-          :key="numero"
-          draggable="true"
-          @dragstart="arrastrarNumero($event, numero)"
-          :disabled="comprobado"
-        >
-          {{ numero }}
-        </button>
-      </div>
-    </section>
-
+    <!-- ACCIONES -->
     <section class="acciones">
-      <button class="limpiar" @click="limpiarRespuestas">Limpiar</button>
+      <button
+        class="limpiar"
+        @click="limpiarRespuestas"
+        :disabled="actividadSuperada"
+      >
+        Limpiar
+      </button>
 
-      <button class="comprobar" @click="comprobarRespuestas">Comprobar</button>
+      <button
+        class="comprobar"
+        @click="comprobarRespuestas"
+        :disabled="actividadSuperada"
+      >
+        Comprobar
+      </button>
     </section>
-    <p
-      v-if="mensaje"
-      class="mensaje"
-      :class="{
-        exito: comprobado && respuestas[0] === 3 && respuestas[1] === 5,
-      }"
-    >
-      {{ mensaje }}
-    </p>
+
+    <!-- MENSAJE -->
+    <div v-if="mensaje" class="mensaje" :class="{ exito: actividadSuperada }">
+      <h2 v-if="actividadSuperada">¡Muy bien! ¡Actividad superada!</h2>
+
+      <p>{{ mensaje }}</p>
+
+      <div v-if="actividadSuperada" class="celebracion">
+        Tu {{ personaje }} ha encontrado el tesoro que tanto estabas buscando
+      </div>
+
+      <div v-if="actividadSuperada" class="continuar">
+        <button @click="siguienteActividad">Siguiente actividad →</button>
+      </div>
+    </div>
   </main>
 </template>
-<script setup>
-import { ref } from "vue";
 
-const respuestas = ref(["", ""]);
-const opciones = [2, 3, 5, 4];
-const respuestasCorrectas = [3, 5];
+<script setup>
+import { ref, computed } from "vue";
+import { useRoute } from "vue-router";
+
+import { levels } from "../data/levels";
+import { questions } from "../data/questions";
+import { stories } from "../data/stories";
+
+import StoryCard from "../components/StoryCard.vue";
+import ProgressBar from "../components/ProgressBar.vue";
+
+// Obtenemos los datos de la URL
+const route = useRoute();
+
+const nivelId = Number(route.query.nivel || 1);
+
+// Buscamos el nivel seleccionado
+const nivelActual = computed(() => {
+  return levels.find((level) => level.id === nivelId) || levels[0];
+});
+
+// Actividad inicial
+const actividadId = ref(
+  Number(route.query.actividad || nivelActual.value.activities[0].id),
+);
+
+// Buscamos la actividad actual
+const actividadActual = computed(() => {
+  return (
+    nivelActual.value.activities.find(
+      (activity) => activity.id === actividadId.value,
+    ) || nivelActual.value.activities[0]
+  );
+});
+
+// Buscamos las preguntas de la actividad
+const preguntasActuales = computed(() => {
+  return actividadActual.value.questionIds
+    .map((id) => questions.find((question) => question.id === id))
+    .filter(Boolean);
+});
+
+// Buscamos la historia de la actividad
+const historiaActual = computed(() => {
+  return stories.find((story) => story.id === actividadActual.value.storyId);
+});
+
+// Respuestas
+const respuestas = ref([]);
+
+// Estado de la comprobación
 const comprobado = ref(false);
+const actividadSuperada = ref(false);
 const mensaje = ref("");
 
-function arrastrarNumero(event, numero) {
-  event.dataTransfer.setData("numero", numero);
+// Puntos
+const puntos = ref(0);
+
+// Inicializamos las respuestas
+function reiniciarActividad() {
+  respuestas.value = preguntasActuales.value.map(() => null);
+  comprobado.value = false;
+  actividadSuperada.value = false;
+  mensaje.value = "";
 }
 
-function soltarNumero(event, posicion) {
-  if (comprobado.value) {
-    return;
-  }
+// Reiniciamos al comenzar
+reiniciarActividad();
 
-  const numero = Number(event.dataTransfer.getData("numero"));
+// Personaje
+const personaje = computed(() => nivelActual.value.characterEmoji);
 
-  if (!opciones.includes(numero)) {
-    return;
-  }
-  respuestas.value[posicion] = numero;
+// Diálogo
+const dialogo = computed(() => historiaActual.value?.dialogue || "");
+
+// Historia
+const historia = computed(() => historiaActual.value?.story || "");
+
+// Número de actividad
+const numeroActividad = computed(() => {
+  return (
+    nivelActual.value.activities.findIndex(
+      (activity) => activity.id === actividadId.value,
+    ) + 1
+  );
+});
+
+// Arrastrar una respuesta
+function arrastrarRespuesta(event, respuesta, posicion) {
+  event.dataTransfer.setData("respuesta", String(respuesta));
+  event.dataTransfer.setData("posicion", String(posicion));
 }
 
-function limpiarRespuestas() {
-  respuestas.value = ["", ""];
+// Soltar una respuesta
+function soltarRespuesta(event, posicion) {
+  if (actividadSuperada.value) return;
+
+  const respuesta = event.dataTransfer.getData("respuesta");
+  const posicionOrigen = Number(event.dataTransfer.getData("posicion"));
+
+  if (respuesta === "") return;
+
+  // Evitamos colocar opciones de otra pregunta
+  if (posicionOrigen !== posicion) return;
+
+  const pregunta = preguntasActuales.value[posicion];
+
+  const respuestaFinal =
+    typeof pregunta.options[0] === "number" ? Number(respuesta) : respuesta;
+
+  respuestas.value[posicion] = respuestaFinal;
+
   comprobado.value = false;
   mensaje.value = "";
 }
 
+// Comprobar respuestas
 function comprobarRespuestas() {
-  if (respuestas.value.includes("")) {
-    mensaje.value = "¡Completa todos los espacios antes de continuar!";
+  if (respuestas.value.some((respuesta) => respuesta === null)) {
+    mensaje.value = "¡Completa todas las respuestas antes de continuar!";
+    comprobado.value = false;
     return;
   }
 
-  if (
-    respuestas.value[0] === respuestasCorrectas[0] &&
-    respuestas.value[1] === respuestasCorrectas[1]
-  ) {
-    mensaje.value = "¡Muy bien! ¡Has completado la aventura!";
+  comprobado.value = true;
+
+  const todasCorrectas = preguntasActuales.value.every(
+    (pregunta, index) => respuestas.value[index] === pregunta.correctAnswer,
+  );
+
+  if (todasCorrectas) {
+    actividadSuperada.value = true;
+    puntos.value += preguntasActuales.value.length * 10;
+    mensaje.value = "¡Fantástico! ¡Has completado la actividad! 🎉";
   } else {
     mensaje.value =
-      "¡Uy! Alguna respuesta no es correcta. ¡Inténtalo de nuevo!";
+      "¡Casi lo consigues! Revisa las respuestas e inténtalo de nuevo.";
   }
-
-  comprobado.value = true;
 }
 
-function comprobarHueco(posicion) {
-  if (!comprobado.value || respuestas.value[posicion] === "") {
+// Comprobar si una respuesta es correcta o incorrecta
+function comprobarRespuesta(posicion) {
+  if (!comprobado.value || respuestas.value[posicion] === null) {
     return "";
   }
 
-  if (respuestas.value[posicion] === respuestasCorrectas[posicion]) {
-    return "correcto";
-  }
+  return respuestas.value[posicion] ===
+    preguntasActuales.value[posicion].correctAnswer
+    ? "correcto"
+    : "incorrecto";
+}
 
-  return "incorrecto";
+// Limpiar respuestas
+function limpiarRespuestas() {
+  if (actividadSuperada.value) return;
+
+  respuestas.value = preguntasActuales.value.map(() => null);
+  comprobado.value = false;
+  mensaje.value = "";
+}
+
+// Siguiente actividad
+function siguienteActividad() {
+  const indiceActual = nivelActual.value.activities.findIndex(
+    (activity) => activity.id === actividadId.value,
+  );
+
+  const siguiente = nivelActual.value.activities[indiceActual + 1];
+
+  if (siguiente) {
+    actividadId.value = siguiente.id;
+    reiniciarActividad();
+  } else {
+    mensaje.value = "¡Enhorabuena! ¡Has completado este nivel! 🏆";
+  }
 }
 </script>
 
@@ -189,8 +346,8 @@ function comprobarHueco(posicion) {
   justify-content: space-between;
   align-items: center;
   gap: 20px;
-  max-width: 1100px;
-  margin: 0 auto 30px;
+  max-width: 1400px;
+  margin: 0 auto 20px;
 }
 
 .cabecera-juego h1 {
@@ -218,157 +375,162 @@ function comprobarHueco(posicion) {
   box-shadow: 0 4px 10px #00000010;
 }
 
-/* PERSONAJE */
-.personaje {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+/* HISTORIA ARRIBA DE LAS DOS COLUMNAS */
+.historia-superior {
+  max-width: 1400px;
+  width: 100%;
+  margin: 25px auto 30px;
+}
+
+/* HISTORIA SIN CAJITA */
+.historia-superior :deep(.historia) {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  text-align: left;
+}
+
+/* DISTRIBUCIÓN PRINCIPAL */
+.zona-juego {
+  max-width: 1400px;
+  margin: 25px auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 25px;
-  max-width: 800px;
-  margin: 0 auto 30px;
+  align-items: start;
 }
 
-.imagen-personaje {
-  font-size: 85px;
-  animation: flotar 2s infinite ease-in-out;
+/* COLUMNA IZQUIERDA */
+.columna-izquierda {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
 }
 
-.dialogo {
+/* PREGUNTAS */
+.preguntas {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin: 0;
+  width: 100%;
+}
+
+/* CADA PREGUNTA EN SU PROPIA CAJITA */
+.pregunta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  width: 100%;
+  padding: 25px;
   background: white;
-  padding: 20px 25px;
+  border: 2px solid #bbf7d0;
   border-radius: 20px;
   box-shadow: 0 5px 15px #00000010;
+  box-sizing: border-box;
 }
 
-.dialogo h2 {
-  color: #15803d;
-  margin-top: 0;
-}
-
-.dialogo p {
-  margin-bottom: 0;
+.pregunta h3 {
+  margin: 0 0 18px;
+  color: #166534;
+  font-size: 18px;
   line-height: 1.5;
 }
 
-/* HISTORIA */
-.historia {
-  max-width: 850px;
-  margin: 0 auto 25px;
-  padding: 30px;
-  background: white;
-  border-radius: 25px;
-  box-shadow: 0 8px 20px #00000010;
-  text-align: center;
-}
-
-.historia h2 {
-  color: #166534;
-  margin-top: 0;
-}
-
-.historia > p {
-  line-height: 1.6;
-}
-
-/* PISTAS */
-.pistas {
+/* DIBUJOS */
+.dibujos {
   display: flex;
   justify-content: center;
-  gap: 25px;
-  flex-wrap: wrap;
-  margin: 25px 0;
-}
-
-.pista {
-  background: #f0fdf4;
-  border: 2px solid #bbf7d0;
-  border-radius: 18px;
-  padding: 20px;
-  min-width: 220px;
-  text-align: center;
-}
-
-.pista h3 {
-  color: #166534;
-  font-size: 17px;
-}
-
-.dibujos {
-  font-size: 35px;
-  margin-top: 15px;
-  letter-spacing: 5px;
-}
-
-/* TEXTO DE LA HISTORIA */
-.texto-historia {
-  font-size: 20px;
-  line-height: 2;
-}
-
-.hueco {
-  display: inline-flex;
-  justify-content: center;
   align-items: center;
-  min-width: 45px;
-  min-height: 45px;
-  padding: 5px;
+  flex-wrap: wrap;
+  width: 100%;
+  gap: 10px;
+  margin-bottom: 20px;
+  font-size: 35px;
+}
+
+/* BLOQUE DE RESPUESTA */
+.bloque-respuesta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  width: 100%;
+  margin-bottom: 20px;
+}
+
+.titulo-respuesta,
+.titulo-opciones {
+  margin: 0 0 10px;
+  color: #166534;
+  font-size: 15px;
+  font-weight: bold;
+}
+
+/* ZONA PARA ARRASTRAR */
+.respuesta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 300px;
+  min-height: 55px;
+  padding: 10px;
+  box-sizing: border-box;
   background: #fef3c7;
   border: 2px dashed #eab308;
-  border-radius: 12px;
+  border-radius: 14px;
   color: #92400e;
+  font-size: 18px;
   font-weight: bold;
+  text-align: center;
   transition: 0.3s;
 }
 
-/* HUECO CORRECTO */
-.hueco.correcto {
+.respuesta.correcto {
   background: #bbf7d0;
   border: 2px solid #16a34a;
   color: #166534;
 }
 
-/* HUECO INCORRECTO */
-.hueco.incorrecto {
+.respuesta.incorrecto {
   background: #fecaca;
   border: 2px solid #dc2626;
   color: #991b1b;
 }
 
-.instruccion {
-  color: #64748b;
-  font-weight: bold;
-}
-
-/* OPCIONES */
-.opciones {
-  max-width: 850px;
-  margin: 0 auto 25px;
-  padding: 25px;
-  background: white;
-  border-radius: 20px;
+/* BLOQUE DE OPCIONES */
+.bloque-opciones {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
-}
-
-.opciones h3 {
-  color: #166534;
-  margin-top: 0;
+  width: 100%;
 }
 
 .lista-opciones {
   display: flex;
   justify-content: center;
-  gap: 15px;
+  align-items: center;
   flex-wrap: wrap;
+  gap: 12px;
 }
 
 .lista-opciones button {
-  width: 65px;
-  height: 65px;
-  border: none;
-  border-radius: 18px;
-  background: #bfdbfe;
+  min-width: 65px;
+  min-height: 48px;
+  padding: 10px 18px;
+  border: 2px solid #bfdbfe;
+  border-radius: 14px;
+  background: #dbeafe;
   color: #1e40af;
-  font-size: 25px;
+  font-size: 20px;
   font-weight: bold;
   cursor: grab;
   user-select: none;
@@ -376,8 +538,8 @@ function comprobarHueco(posicion) {
 }
 
 .lista-opciones button:hover:not(:disabled) {
-  background: #93c5fd;
-  transform: scale(1.1);
+  background: #bfdbfe;
+  transform: scale(1.03);
 }
 
 .lista-opciones button:active {
@@ -389,11 +551,61 @@ function comprobarHueco(posicion) {
   cursor: not-allowed;
 }
 
+/* COLUMNA DERECHA */
+.columna-derecha {
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+/* ESCENARIO */
+.escenario {
+  position: relative;
+  width: 100%;
+  min-height: 620px;
+  padding: 20px;
+  border-radius: 25px;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  box-shadow: 0 8px 20px #00000020;
+  overflow: visible;
+  box-sizing: border-box;
+}
+
+/* TÍTULO DEL ESCENARIO */
+.titulo-escenario {
+  position: relative;
+  z-index: 2;
+  width: 55%;
+  margin: 0 auto;
+  padding: 15px;
+  border-radius: 18px;
+  background: #ffffffdf;
+  text-align: center;
+  box-shadow: 0 4px 12px #00000015;
+}
+
+.titulo-escenario h2 {
+  margin: 0;
+  color: #166534;
+}
+
+/* INSTRUCCIONES */
+.instruccion {
+  color: #64748b;
+  font-weight: bold;
+  margin: 20px auto;
+  text-align: center;
+}
+
 /* BOTONES DE ACCIÓN */
 .acciones {
   display: flex;
   justify-content: center;
   gap: 15px;
+  margin: 20px auto;
 }
 
 .acciones button {
@@ -411,7 +623,7 @@ function comprobarHueco(posicion) {
   color: #334155;
 }
 
-.limpiar:hover {
+.limpiar:hover:not(:disabled) {
   background: #cbd5e1;
 }
 
@@ -420,12 +632,18 @@ function comprobarHueco(posicion) {
   color: white;
 }
 
-.comprobar:hover {
+.comprobar:hover:not(:disabled) {
   background: #16a34a;
   transform: scale(1.05);
 }
 
-/* MENSAJE */
+.acciones button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* MENSAJES */
 .mensaje {
   max-width: 850px;
   margin: 20px auto;
@@ -439,23 +657,75 @@ function comprobarHueco(posicion) {
 }
 
 .mensaje.exito {
+  background: #dcfce7;
+  border: 2px solid #22c55e;
   color: #166534;
+  padding: 25px;
+  animation: aparecer 0.5s ease;
+  font-size: 20px;
+}
+
+.mensaje h2 {
+  margin-top: 0;
+  font-size: 40px;
+}
+
+.celebracion {
+  font-size: 16px;
+  margin-top: 15px;
+}
+
+/* BOTÓN SIGUIENTE ACTIVIDAD */
+.continuar {
+  margin-top: 20px;
+}
+
+.continuar button {
+  padding: 14px 25px;
+  border: none;
+  border-radius: 20px;
+  background: #16a34a;
+  color: white;
+  font-size: 17px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.continuar button:hover {
+  background: #15803d;
+  transform: scale(1.05);
 }
 
 /* ANIMACIÓN */
-@keyframes flotar {
-  0%,
-  100% {
-    transform: translateY(0);
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
   }
 
-  50% {
-    transform: translateY(-10px);
+  to {
+    opacity: 1;
+    transform: scale(1);
   }
 }
 
-/* DISEÑO RESPONSIVE */
-@media (max-width: 650px) {
+/* RESPONSIVE */
+@media (max-width: 900px) {
+  .zona-juego {
+    grid-template-columns: 1fr;
+  }
+
+  .escenario {
+    min-height: 450px;
+  }
+
+  .personaje {
+    max-width: 500px;
+  }
+}
+
+@media (max-width: 600px) {
   .juego {
     padding: 15px;
   }
@@ -469,17 +739,24 @@ function comprobarHueco(posicion) {
     font-size: 26px;
   }
 
-  .personaje {
-    flex-direction: column;
-    text-align: center;
+  .informacion {
+    justify-content: center;
   }
 
-  .historia {
-    padding: 20px;
+  .pregunta {
+    padding: 18px;
   }
 
-  .pista {
-    width: 100%;
+  .escenario {
+    min-height: 350px;
+  }
+
+  .titulo-escenario {
+    width: 65%;
+  }
+
+  .acciones {
+    flex-wrap: wrap;
   }
 }
 </style>
