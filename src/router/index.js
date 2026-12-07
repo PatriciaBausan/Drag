@@ -1,8 +1,8 @@
 import { createRouter, createWebHistory } from "vue-router";
 
 import HomeView from "../views/HomeView.vue";
-import LevelsView from "../views/LevelsView.vue";
 import GameView from "../views/GameView.vue";
+import ResultView from "../views/ResultView.vue";
 
 const routes = [
   {
@@ -10,13 +10,13 @@ const routes = [
     component: HomeView
   },
   {
-    path: "/niveles",
-    component: LevelsView
+    path: "/juego",
+    component: GameView
   },
   {
-  path: "/juego",
-  component: GameView
-}
+    path: "/resultado",
+    component: ResultView
+  }
 ];
 
 const router = createRouter({

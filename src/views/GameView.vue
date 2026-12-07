@@ -1,27 +1,24 @@
+
 <template>
   <main class="juego">
+    <!-- CABECERA CON PERGAMINO -->
     <header class="cabecera-juego">
-      <div>
+      <div class="titulo-principal">
         <h1>¡Aventura matemática!</h1>
-        <p>{{ nivelActual.description }}</p>
-      </div>
-
-      <div class="informacion">
-        <span>⭐ {{ puntos }} puntos</span>
-        <span>
-          Actividad {{ numeroActividad }} de
-          {{ nivelActual.activities.length }}
-        </span>
+        <p>Cuenta, piensa y elige la respuesta correcta.</p>
       </div>
     </header>
 
-    <ProgressBar
-      :actual="numeroActividad"
-      :total="nivelActual.activities.length"
-    />
+    <!-- INFORMACIÓN DEL JUEGO -->
+    <div class="informacion">
+      <span class="puntos">⭐ {{ puntos }} puntos</span>
+      <span class="actividad">
+        Actividad {{ numeroActividad }} de {{ nivelActual.activities.length }}
+      </span>
+    </div>
 
-    <!-- HISTORIA ARRIBA DE LAS DOS COLUMNAS -->
-    <div class="historia-superior">
+    <!-- HISTORIA -->
+    <section class="historia-superior">
       <StoryCard
         modo="historia"
         :personaje="personaje"
@@ -29,31 +26,30 @@
         :dialogo="dialogo"
         :historia="historia"
       />
-    </div>
+    </section>
 
-    <!-- ZONA PRINCIPAL DEL JUEGO -->
+    <!-- ZONA PRINCIPAL -->
     <section class="zona-juego">
-      <!-- COLUMNA IZQUIERDA: PREGUNTAS -->
-      <aside class="columna-izquierda">
-        <div class="preguntas">
+      <!-- PREGUNTAS -->
+      <div class="columna-preguntas">
+        <section class="preguntas">
           <article
             v-for="(pregunta, index) in preguntasActuales"
             :key="pregunta.id"
             class="pregunta"
           >
-            <!-- ENUNCIADO -->
             <h3>{{ index + 1 }}. {{ pregunta.text }}</h3>
 
-            <!-- ELEMENTOS PARA CONTAR -->
+            <!-- DIBUJOS -->
             <div v-if="pregunta.type === 'counting'" class="dibujos">
               <span v-for="numero in pregunta.quantity" :key="numero">
                 {{ pregunta.emoji }}
               </span>
             </div>
 
-            <!-- ZONA DE RESPUESTA -->
+            <!-- RESPUESTA -->
             <div class="bloque-respuesta">
-              <p class="titulo-respuesta">📝 Tu respuesta</p>
+              <p class="titulo-respuesta">✏️ Tu respuesta</p>
 
               <div
                 class="respuesta"
@@ -71,12 +67,15 @@
 
             <!-- OPCIONES -->
             <div class="bloque-opciones">
-              <p class="titulo-opciones">🎯 Elige tu respuesta</p>
+              <div class="rotulo-opciones">
+                <span>🎯 Elige tu respuesta</span>
+              </div>
 
               <div class="lista-opciones">
                 <button
                   v-for="opcion in pregunta.options"
                   :key="opcion"
+                  class="boton-madera"
                   draggable="true"
                   :disabled="actividadSuperada"
                   @dragstart="arrastrarRespuesta($event, opcion, index)"
@@ -86,35 +85,28 @@
               </div>
             </div>
           </article>
-        </div>
-      </aside>
+        </section>
+      </div>
 
-      <!-- COLUMNA DERECHA: ESCENARIO -->
-      <section class="columna-derecha">
-        <section
-          class="escenario"
-          :style="{
-            backgroundImage: `url('${actividadActual.image}')`,
-          }"
-        >
+      <!-- PERSONAJE -->
+      <aside class="columna-personaje">
+        <div class="marco-personaje">
           <div class="titulo-escenario">
-            <h2>{{ actividadActual.name }}</h2>
+            {{ actividadActual.name }}
           </div>
 
-          <!-- PERSONAJE SUPERPUESTO -->
-          <StoryCard
-            modo="personaje"
-            :personaje="personaje"
-            :nombre-personaje="nivelActual.character"
-            :dialogo="dialogo"
-            :historia="historia"
-          />
-        </section>
-      </section>
+          <div class="escenario">
+            <StoryCard
+              modo="personaje"
+              :personaje="personaje"
+              :nombre-personaje="nivelActual.character"
+              :dialogo="dialogo"
+              :historia="historia"
+            />
+          </div>
+        </div>
+      </aside>
     </section>
-
-    <!-- INSTRUCCIONES -->
-    <p class="instruccion">Arrastra cada opción hasta su zona de respuesta.</p>
 
     <!-- ACCIONES -->
     <section class="acciones">
@@ -123,7 +115,10 @@
         @click="limpiarRespuestas"
         :disabled="actividadSuperada"
       >
-        Limpiar
+        <img
+          src="/imagenes/nivel1/repetir.png"
+          alt="Repetir"
+        />
       </button>
 
       <button
@@ -131,7 +126,10 @@
         @click="comprobarRespuestas"
         :disabled="actividadSuperada"
       >
-        Comprobar
+        <img
+          src="/imagenes/nivel1/comprobar.png"
+          alt="Comprobar"
+        />
       </button>
     </section>
 
@@ -142,43 +140,43 @@
       <p>{{ mensaje }}</p>
 
       <div v-if="actividadSuperada" class="celebracion">
-        Tu {{ personaje }} ha encontrado el tesoro que tanto estabas buscando
+        ¡Fantástico! ¡Has completado la actividad! 🎉
       </div>
-
-      <div v-if="actividadSuperada" class="continuar">
-        <button @click="siguienteActividad">Siguiente actividad →</button>
-      </div>
+<div v-if="actividadSuperada" class="continuar">
+  <button @click="siguienteActividad">
+    {{
+      numeroActividad === nivelActual.activities.length
+        ? "Ver resultado final 🏆"
+        : "Siguiente actividad →"
+    }}
+  </button>
+</div>
     </div>
   </main>
 </template>
 
 <script setup>
 import { ref, computed } from "vue";
-import { useRoute } from "vue-router";
-
+import { useRoute, useRouter } from "vue-router";
 import { levels } from "../data/levels";
 import { questions } from "../data/questions";
 import { stories } from "../data/stories";
 
 import StoryCard from "../components/StoryCard.vue";
-import ProgressBar from "../components/ProgressBar.vue";
 
-// Obtenemos los datos de la URL
 const route = useRoute();
+const router = useRouter();
 
 const nivelId = Number(route.query.nivel || 1);
 
-// Buscamos el nivel seleccionado
 const nivelActual = computed(() => {
   return levels.find((level) => level.id === nivelId) || levels[0];
 });
 
-// Actividad inicial
 const actividadId = ref(
   Number(route.query.actividad || nivelActual.value.activities[0].id),
 );
 
-// Buscamos la actividad actual
 const actividadActual = computed(() => {
   return (
     nivelActual.value.activities.find(
@@ -187,30 +185,22 @@ const actividadActual = computed(() => {
   );
 });
 
-// Buscamos las preguntas de la actividad
 const preguntasActuales = computed(() => {
   return actividadActual.value.questionIds
     .map((id) => questions.find((question) => question.id === id))
     .filter(Boolean);
 });
 
-// Buscamos la historia de la actividad
 const historiaActual = computed(() => {
   return stories.find((story) => story.id === actividadActual.value.storyId);
 });
 
-// Respuestas
 const respuestas = ref([]);
-
-// Estado de la comprobación
 const comprobado = ref(false);
 const actividadSuperada = ref(false);
 const mensaje = ref("");
-
-// Puntos
 const puntos = ref(0);
 
-// Inicializamos las respuestas
 function reiniciarActividad() {
   respuestas.value = preguntasActuales.value.map(() => null);
   comprobado.value = false;
@@ -218,19 +208,12 @@ function reiniciarActividad() {
   mensaje.value = "";
 }
 
-// Reiniciamos al comenzar
 reiniciarActividad();
 
-// Personaje
 const personaje = computed(() => nivelActual.value.characterEmoji);
-
-// Diálogo
 const dialogo = computed(() => historiaActual.value?.dialogue || "");
-
-// Historia
 const historia = computed(() => historiaActual.value?.story || "");
 
-// Número de actividad
 const numeroActividad = computed(() => {
   return (
     nivelActual.value.activities.findIndex(
@@ -239,13 +222,11 @@ const numeroActividad = computed(() => {
   );
 });
 
-// Arrastrar una respuesta
 function arrastrarRespuesta(event, respuesta, posicion) {
   event.dataTransfer.setData("respuesta", String(respuesta));
   event.dataTransfer.setData("posicion", String(posicion));
 }
 
-// Soltar una respuesta
 function soltarRespuesta(event, posicion) {
   if (actividadSuperada.value) return;
 
@@ -253,8 +234,6 @@ function soltarRespuesta(event, posicion) {
   const posicionOrigen = Number(event.dataTransfer.getData("posicion"));
 
   if (respuesta === "") return;
-
-  // Evitamos colocar opciones de otra pregunta
   if (posicionOrigen !== posicion) return;
 
   const pregunta = preguntasActuales.value[posicion];
@@ -268,7 +247,6 @@ function soltarRespuesta(event, posicion) {
   mensaje.value = "";
 }
 
-// Comprobar respuestas
 function comprobarRespuestas() {
   if (respuestas.value.some((respuesta) => respuesta === null)) {
     mensaje.value = "¡Completa todas las respuestas antes de continuar!";
@@ -292,7 +270,6 @@ function comprobarRespuestas() {
   }
 }
 
-// Comprobar si una respuesta es correcta o incorrecta
 function comprobarRespuesta(posicion) {
   if (!comprobado.value || respuestas.value[posicion] === null) {
     return "";
@@ -304,7 +281,6 @@ function comprobarRespuesta(posicion) {
     : "incorrecto";
 }
 
-// Limpiar respuestas
 function limpiarRespuestas() {
   if (actividadSuperada.value) return;
 
@@ -313,7 +289,6 @@ function limpiarRespuestas() {
   mensaje.value = "";
 }
 
-// Siguiente actividad
 function siguienteActividad() {
   const indiceActual = nivelActual.value.activities.findIndex(
     (activity) => activity.id === actividadId.value,
@@ -321,11 +296,21 @@ function siguienteActividad() {
 
   const siguiente = nivelActual.value.activities[indiceActual + 1];
 
+  // Si todavía quedan actividades, pasamos a la siguiente.
   if (siguiente) {
     actividadId.value = siguiente.id;
     reiniciarActividad();
   } else {
-    mensaje.value = "¡Enhorabuena! ¡Has completado este nivel! 🏆";
+    // Si hemos terminado todas, vamos al resultado final.
+    router.push({
+      path: "/resultado",
+      query: {
+        puntos: String(puntos.value),
+        nivel: String(nivelId),
+        personaje: nivelActual.value.character,
+        emoji: nivelActual.value.characterEmoji,
+      },
+    });
   }
 }
 </script>
@@ -333,346 +318,454 @@ function siguienteActividad() {
 <style scoped>
 /* FONDO GENERAL */
 .juego {
+  width: 100%;
   min-height: 100vh;
-  padding: 30px;
-  background: linear-gradient(135deg, #ecfccb, #dcfce7, #dbeafe);
+  padding: 25px 4%;
+  box-sizing: border-box;
+  background-image: url("/imagenes/nivel1/fondo.png");
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
   font-family: Arial, sans-serif;
-  color: #334155;
+  color: #593416;
+  overflow-x: hidden;
 }
 
-/* CABECERA */
+/* CABECERA CON PERGAMINO */
 .cabecera-juego {
+  width: 100%;
+  max-width: 1000px;
+  min-height: 170px;
+  margin: 0 auto 15px;
+  padding: 35px 8%;
+  box-sizing: border-box;
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
   align-items: center;
-  gap: 20px;
-  max-width: 1400px;
-  margin: 0 auto 20px;
+  background-image: url("/imagenes/nivel1/pergamino.png");
+  background-size: 100% 100%;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 
-.cabecera-juego h1 {
+.titulo-principal {
+  width: 100%;
+  text-align: center;
+}
+
+.titulo-principal h1 {
+  margin: 0 0 8px;
   color: #166534;
-  font-size: 32px;
-  margin-bottom: 8px;
+  font-size: clamp(26px, 3vw, 36px);
+  text-shadow: 1px 2px 2px #fff3c4;
 }
 
-.cabecera-juego p {
+.titulo-principal p {
   margin: 0;
-  color: #64748b;
+  font-size: 17px;
+  font-weight: bold;
+  color: #713f12;
+  text-align: center;
 }
 
+/* INFORMACIÓN DEL JUEGO */
 .informacion {
   display: flex;
+  justify-content: center;
+  align-items: center;
   gap: 12px;
   flex-wrap: wrap;
+  margin: 10px auto 20px;
 }
 
 .informacion span {
-  background: white;
   padding: 12px 18px;
-  border-radius: 20px;
+  border: 3px solid #a65d25;
+  border-radius: 22px;
+  background: linear-gradient(#ffe8a6, #e8a94e);
+  color: #593416;
   font-weight: bold;
-  box-shadow: 0 4px 10px #00000010;
+  box-shadow: 0 4px 0 #75421f;
 }
 
-/* HISTORIA ARRIBA DE LAS DOS COLUMNAS */
+/* HISTORIA SUPERIOR */
 .historia-superior {
-  max-width: 1400px;
   width: 100%;
-  margin: 25px auto 30px;
+  max-width: 1500px;
+  margin: 25px auto 35px;
 }
 
-/* HISTORIA SIN CAJITA */
 .historia-superior :deep(.historia) {
   width: 100%;
-  margin: 0;
-  padding: 0;
-  background: transparent;
+  min-height: 180px;
+  box-sizing: border-box;
+  padding: 135px 7%;
+  background-image: url("/imagenes/nivel1/historia.png");
+  background-size: 100% 100%;
+  background-position: center;
+  background-repeat: no-repeat;
   border: none;
   border-radius: 0;
   box-shadow: none;
-  text-align: left;
+}
+
+.historia-superior :deep(.historia h2) {
+  margin: 0 0 10px;
+  color: #245c20;
+  font-size: 23px;
+}
+
+.historia-superior :deep(.historia p) {
+  margin: 0;
+  color: #593416;
+  font-size: 17px;
+  line-height: 1.5;
 }
 
 /* DISTRIBUCIÓN PRINCIPAL */
 .zona-juego {
-  max-width: 1400px;
-  margin: 25px auto;
+  width: 100%;
+  max-width: 1500px;
+  margin: 0 auto;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
   gap: 25px;
   align-items: start;
 }
 
 /* COLUMNA IZQUIERDA */
-.columna-izquierda {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
+.columna-preguntas {
+  width: 100%;
   min-width: 0;
 }
 
-/* PREGUNTAS */
 .preguntas {
+  width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  margin: 0;
-  width: 100%;
+  gap: 35px;
 }
 
-/* CADA PREGUNTA EN SU PROPIA CAJITA */
+/* PERGAMINO DE CADA PREGUNTA */
 .pregunta {
+  width: 100%;
+  min-width: 0;
+  min-height: 370px;
+  box-sizing: border-box;
+  padding: 80px 9% 45px;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: flex-start;
   text-align: center;
-  width: 100%;
-  padding: 25px;
-  background: white;
-  border: 2px solid #bbf7d0;
-  border-radius: 20px;
-  box-shadow: 0 5px 15px #00000010;
-  box-sizing: border-box;
+  background-image: url("/imagenes/nivel1/pergamino.png");
+  background-size: 100% 100%;
+  background-position: center;
+  background-repeat: no-repeat;
+  position: relative;
+  overflow: visible;
+  margin-bottom: 15px;
 }
 
 .pregunta h3 {
-  margin: 0 0 18px;
-  color: #166534;
-  font-size: 18px;
-  line-height: 1.5;
+  width: 100%;
+  margin: 0 0 20px;
+  color: #593416;
+  font-size: clamp(18px, 1.8vw, 24px);
+  line-height: 1.4;
+  font-weight: 900;
+  text-align: center;
+  text-shadow: 1px 1px 2px #ffe8ad;
+  position: relative;
+  z-index: 2;
 }
 
 /* DIBUJOS */
 .dibujos {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  flex-wrap: wrap;
-  width: 100%;
-  gap: 10px;
-  margin-bottom: 20px;
-  font-size: 35px;
-}
-
-/* BLOQUE DE RESPUESTA */
-.bloque-respuesta {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  width: 100%;
-  margin-bottom: 20px;
-}
-
-.titulo-respuesta,
-.titulo-opciones {
-  margin: 0 0 10px;
-  color: #166534;
-  font-size: 15px;
-  font-weight: bold;
-}
-
-/* ZONA PARA ARRASTRAR */
-.respuesta {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  max-width: 300px;
-  min-height: 55px;
-  padding: 10px;
-  box-sizing: border-box;
-  background: #fef3c7;
-  border: 2px dashed #eab308;
-  border-radius: 14px;
-  color: #92400e;
-  font-size: 18px;
-  font-weight: bold;
-  text-align: center;
-  transition: 0.3s;
-}
-
-.respuesta.correcto {
-  background: #bbf7d0;
-  border: 2px solid #16a34a;
-  color: #166534;
-}
-
-.respuesta.incorrecto {
-  background: #fecaca;
-  border: 2px solid #dc2626;
-  color: #991b1b;
-}
-
-/* BLOQUE DE OPCIONES */
-.bloque-opciones {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  width: 100%;
-}
-
-.lista-opciones {
+  max-width: 100%;
   display: flex;
   justify-content: center;
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
+  margin: 0 0 22px;
+  font-size: clamp(30px, 3.5vw, 45px);
 }
 
-.lista-opciones button {
-  min-width: 65px;
-  min-height: 48px;
-  padding: 10px 18px;
-  border: 2px solid #bfdbfe;
-  border-radius: 14px;
-  background: #dbeafe;
-  color: #1e40af;
-  font-size: 20px;
-  font-weight: bold;
-  cursor: grab;
-  user-select: none;
-  transition: 0.3s;
-}
-
-.lista-opciones button:hover:not(:disabled) {
-  background: #bfdbfe;
-  transform: scale(1.03);
-}
-
-.lista-opciones button:active {
-  cursor: grabbing;
-}
-
-.lista-opciones button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-/* COLUMNA DERECHA */
-.columna-derecha {
-  min-width: 0;
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-}
-
-/* ESCENARIO */
-.escenario {
-  position: relative;
+/* ZONA DE RESPUESTA */
+.bloque-respuesta {
   width: 100%;
-  min-height: 620px;
-  padding: 20px;
-  border-radius: 25px;
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  box-shadow: 0 8px 20px #00000020;
-  overflow: visible;
-  box-sizing: border-box;
-}
-
-/* TÍTULO DEL ESCENARIO */
-.titulo-escenario {
+  max-width: 600px;
+  margin: 5px 0 20px;
   position: relative;
-  z-index: 2;
-  width: 55%;
-  margin: 0 auto;
-  padding: 15px;
-  border-radius: 18px;
-  background: #ffffffdf;
-  text-align: center;
-  box-shadow: 0 4px 12px #00000015;
 }
 
-.titulo-escenario h2 {
+.titulo-respuesta {
+  position: absolute;
+  top: -19px;
+  left: 15px;
   margin: 0;
+  padding: 4px 12px;
+  border-radius: 12px;
+  background: #f7d88d;
+  color: #633516;
+  font-weight: bold;
+  z-index: 1;
+}
+
+.respuesta {
+  width: 100%;
+  min-height: 65px;
+  padding: 12px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff0b5;
+  border: 4px dashed #e6a51a;
+  border-radius: 22px;
+  color: #713f12;
+  font-size: 21px;
+  font-weight: bold;
+}
+
+.respuesta.correcto {
+  background: #bbf7d0;
+  border-color: #16a34a;
   color: #166534;
 }
 
-/* INSTRUCCIONES */
-.instruccion {
-  color: #64748b;
-  font-weight: bold;
-  margin: 20px auto;
-  text-align: center;
+.respuesta.incorrecto {
+  background: #fecaca;
+  border-color: #dc2626;
+  color: #991b1b;
 }
 
-/* BOTONES DE ACCIÓN */
+/* OPCIONES */
+.bloque-opciones {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  position: relative;
+}
+
+.rotulo-opciones {
+  width: min(330px, 90%);
+  min-height: 55px;
+  padding: 0 15px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 2;
+  background-image: url("/imagenes/nivel1/tablilla.png");
+  background-size: 100% 100%;
+  background-position: center;
+  background-repeat: no-repeat;
+  color: #593416;
+  font-size: clamp(16px, 1.6vw, 21px);
+  font-weight: 900;
+  text-align: center;
+  text-shadow:
+    1px 1px 1px #ffe8ad,
+    -1px -1px 1px #ffe8ad;
+}
+
+/* LOS NÚMEROS SOBRESALEN POR DEBAJO */
+.lista-opciones {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  position: relative;
+  z-index: 3;
+  transform: translateY(30px);
+  margin-bottom: -30px;
+}
+
+/* NÚMEROS DE MADERA */
+.boton-madera {
+  width: clamp(58px, 6.5vw, 85px);
+  height: clamp(58px, 6.5vw, 85px);
+  flex-shrink: 0;
+  padding: 0;
+  background-color: transparent;
+  background-image: url("/imagenes/nivel1/cuadrado-numero.png");
+  background-size: 100% 100%;
+  background-position: center;
+  background-repeat: no-repeat;
+  border: none;
+  color: #593416;
+  font-size: clamp(25px, 2.8vw, 35px);
+  font-weight: 900;
+  text-shadow: 1px 1px 2px #ffe4a3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  user-select: none;
+  transition:
+    transform 0.2s,
+    filter 0.2s;
+}
+
+.boton-madera:hover:not(:disabled) {
+  transform: translateY(-4px) scale(1.05);
+  filter: brightness(1.1);
+}
+
+.boton-madera:active {
+  cursor: grabbing;
+  transform: scale(0.95);
+}
+
+.boton-madera:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* COLUMNA DERECHA: PERSONAJE */
+.columna-personaje {
+  width: 100%;
+  min-width: 0;
+  position: sticky;
+  top: 20px;
+}
+
+.marco-personaje {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  min-height: 420px;
+  max-height: 680px;
+  box-sizing: border-box;
+  padding: 15px;
+  border: 12px solid #8a4b20;
+  border-radius: 28px;
+  background: linear-gradient(
+    135deg,
+    #f8c56d,
+    #a85f27 45%,
+    #e8a94e 75%,
+    #75401d
+  );
+  box-shadow:
+    inset 0 0 0 4px #f9d98b,
+    inset 0 0 12px #633516,
+    0 8px 0 #593416,
+    0 12px 25px #42200670;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.titulo-escenario {
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+  padding: 12px;
+  margin-bottom: 12px;
+  border: 4px solid #a65d25;
+  border-radius: 18px;
+  background: linear-gradient(#fff0b5, #e8b65e);
+  color: #245c20;
+  font-size: clamp(16px, 1.7vw, 22px);
+  font-weight: bold;
+  text-align: center;
+  box-shadow: 0 4px 0 #75421f;
+}
+
+.escenario {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  border: 7px solid #75421f;
+  border-radius: 16px;
+  background-image: url("/imagenes/fondos/bosque-juego.png");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  box-shadow: inset 0 0 15px #422006;
+}
+
+/* PERSONAJE DENTRO DEL ESCENARIO */
+.escenario :deep(.zona-personaje) {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.escenario :deep(.personaje) {
+  width: 100%;
+  height: 100%;
+  left: 0;
+  right: auto;
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.escenario :deep(.personaje img) {
+  width: 100%;
+  height: 90%;
+  object-fit: contain;
+  object-position: center bottom;
+}
+
+/* DIÁLOGO DEL ZORRITO: MÁS ANCHO Y MENOS ALARGADO */
+.escenario :deep(.nube-dialogo) {
+  right: 8px;
+  bottom: 45%;
+  width: 75%;
+  max-width: 320px;
+  min-height: auto;
+  padding: 18px 22px;
+  box-sizing: border-box;
+}
+
+.escenario :deep(.nube-dialogo p) {
+  font-size: 19px;
+  line-height: 1.3;
+}
+
+/* BOTONES DE IMAGEN */
 .acciones {
   display: flex;
   justify-content: center;
-  gap: 15px;
-  margin: 20px auto;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin: 25px auto;
 }
 
 .acciones button {
-  padding: 14px 30px;
+  padding: 0;
+  background: transparent;
   border: none;
-  border-radius: 20px;
-  font-size: 16px;
-  font-weight: bold;
+  box-shadow: none;
   cursor: pointer;
-  transition: 0.3s;
+  transition: 0.2s;
 }
 
-.limpiar {
-  background: #e2e8f0;
-  color: #334155;
+.acciones button img {
+  display: block;
+  width: 180px;
+  height: 75px;
+  object-fit: fill;
 }
 
-.limpiar:hover:not(:disabled) {
-  background: #cbd5e1;
-}
-
-.comprobar {
-  background: #22c55e;
-  color: white;
-}
-
-.comprobar:hover:not(:disabled) {
-  background: #16a34a;
-  transform: scale(1.05);
+.acciones button:hover:not(:disabled) {
+  transform: translateY(-3px);
 }
 
 .acciones button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-  transform: none;
-}
-
-/* MENSAJES */
-.mensaje {
-  max-width: 850px;
-  margin: 20px auto;
-  padding: 15px;
-  background: white;
-  border-radius: 15px;
-  text-align: center;
-  font-size: 18px;
-  font-weight: bold;
-  color: #dc2626;
-}
-
-.mensaje.exito {
-  background: #dcfce7;
-  border: 2px solid #22c55e;
-  color: #166534;
-  padding: 25px;
-  animation: aparecer 0.5s ease;
-  font-size: 20px;
-}
-
-.mensaje h2 {
-  margin-top: 0;
-  font-size: 40px;
-}
-
-.celebracion {
-  font-size: 16px;
-  margin-top: 15px;
 }
 
 /* BOTÓN SIGUIENTE ACTIVIDAD */
@@ -681,23 +774,54 @@ function siguienteActividad() {
 }
 
 .continuar button {
-  padding: 14px 25px;
-  border: none;
-  border-radius: 20px;
-  background: #16a34a;
-  color: white;
-  font-size: 17px;
+  padding: 15px 32px;
+  border: 3px solid #75421f;
+  border-radius: 18px;
+  background: linear-gradient(#8acb57, #398b32);
+  border-color: #286326;
+  color: #fff8df;
+  font-size: 19px;
   font-weight: bold;
+  text-shadow: 1px 2px 2px #633516;
   cursor: pointer;
-  transition: 0.3s;
+  box-shadow: 0 5px 0 #20521f;
+  transition: 0.2s;
 }
 
 .continuar button:hover {
-  background: #15803d;
-  transform: scale(1.05);
+  transform: translateY(-3px);
 }
 
-/* ANIMACIÓN */
+/* MENSAJES */
+.mensaje {
+  max-width: 750px;
+  margin: 25px auto;
+  padding: 20px;
+  background: #fff0c2;
+  border: 4px solid #b87935;
+  border-radius: 20px;
+  color: #713f12;
+  text-align: center;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.mensaje.exito {
+  background: #dcfce7;
+  border-color: #22a447;
+  color: #166534;
+  animation: aparecer 0.5s ease;
+}
+
+.mensaje h2 {
+  margin-top: 0;
+  font-size: 30px;
+}
+
+.celebracion {
+  margin-top: 12px;
+}
+
 @keyframes aparecer {
   from {
     opacity: 0;
@@ -710,53 +834,153 @@ function siguienteActividad() {
   }
 }
 
-/* RESPONSIVE */
+/* TABLET */
 @media (max-width: 900px) {
   .zona-juego {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 30px;
   }
 
-  .escenario {
-    min-height: 450px;
+  .columna-personaje {
+    position: relative;
+    top: auto;
+    width: min(100%, 550px);
+    margin: 0 auto;
   }
 
-  .personaje {
-    max-width: 500px;
+  .marco-personaje {
+    aspect-ratio: 1 / 1;
+    min-height: 400px;
+  }
+
+  .pregunta {
+    min-height: 350px;
   }
 }
 
-@media (max-width: 600px) {
+/* MÓVIL */
+@media (max-width: 550px) {
   .juego {
-    padding: 15px;
+    padding: 15px 12px;
   }
 
   .cabecera-juego {
-    flex-direction: column;
-    text-align: center;
+    min-height: 130px;
+    padding: 25px 10%;
   }
 
-  .cabecera-juego h1 {
-    font-size: 26px;
+  .titulo-principal h1 {
+    font-size: 25px;
+  }
+
+  .titulo-principal p {
+    font-size: 14px;
   }
 
   .informacion {
     justify-content: center;
   }
 
-  .pregunta {
-    padding: 18px;
+  .informacion span {
+    padding: 10px 13px;
+    font-size: 14px;
   }
 
-  .escenario {
-    min-height: 350px;
+  .historia-superior {
+    margin: 20px auto;
+  }
+
+  .historia-superior :deep(.historia) {
+    min-height: 120px;
+    padding: 28px 12%;
+  }
+
+  .historia-superior :deep(.historia h2) {
+    font-size: 19px;
+  }
+
+  .historia-superior :deep(.historia p) {
+    font-size: 14px;
+  }
+
+  .preguntas {
+    gap: 30px;
+  }
+
+  .pregunta {
+    min-height: 340px;
+    padding: 80px 12% 40px;
+  }
+
+  .pregunta h3 {
+    font-size: 18px;
+  }
+
+  .dibujos {
+    gap: 8px;
+    font-size: 32px;
+  }
+
+  .respuesta {
+    min-height: 55px;
+    font-size: 17px;
+  }
+
+  .lista-opciones {
+    gap: 7px;
+    transform: translateY(25px);
+    margin-bottom: -25px;
+  }
+
+  .boton-madera {
+    width: 62px;
+    height: 62px;
+    font-size: 26px;
+  }
+
+  .rotulo-opciones {
+    min-height: 45px;
+    font-size: 16px;
+  }
+
+  .marco-personaje {
+    min-height: 340px;
+    padding: 9px;
+    border-width: 8px;
   }
 
   .titulo-escenario {
-    width: 65%;
+    font-size: 16px;
+    padding: 9px;
+  }
+
+  /* DIÁLOGO DEL ZORRITO EN MÓVIL */
+  .escenario :deep(.nube-dialogo) {
+    width: 80%;
+    max-width: 280px;
+    padding: 14px 18px;
+  }
+
+  .escenario :deep(.nube-dialogo p) {
+    font-size: 17px;
+    line-height: 1.3;
   }
 
   .acciones {
-    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .acciones button {
+    padding: 0;
+  }
+
+  .acciones button img {
+    width: 150px;
+    height: 65px;
+  }
+
+  .mensaje h2 {
+    font-size: 23px;
   }
 }
 </style>
