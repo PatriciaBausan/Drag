@@ -4,7 +4,8 @@
     <div class="capa-fondo"></div>
 
     <div class="contenido">
-      <!-- PARTE IZQUIERDA: MENSAJE -->
+
+      <!-- PARTE IZQUIERDA: PERGAMINO -->
       <section class="mensaje">
         <p class="etiqueta">¡AVENTURA COMPLETADA!</p>
 
@@ -34,36 +35,79 @@
           </p>
         </div>
 
-        <div class="puntuacion">
-          <span class="texto-puntos">Tu puntuación final</span>
-          <strong>{{ puntos }}</strong>
-          <span class="unidad">puntos</span>
-        </div>
-
         <button class="boton-jugar" @click="volverAJugar">
-          ¡Volver a jugar! 🦊
+          ¡Volver a jugar! 
         </button>
       </section>
 
       <!-- PARTE DERECHA: ZORRO EVOLUCIONADO -->
       <section class="zona-personaje">
-        <img
-          v-if="!imagenNoDisponible"
-          :src="imagenPersonaje"
-          alt="Zorro evolucionado"
-          class="personaje"
-          @error="imagenNoDisponible = true"
-        />
 
-        <span v-else class="emoji-personaje">
-          {{ emoji }}
-        </span>
+        <button
+          class="boton-personaje"
+          @click="abrirEvolucion"
+          aria-label="Ver la evolución del zorro"
+        >
+          <img
+            v-if="!imagenNoDisponible"
+            :src="imagenPersonaje"
+            alt="Zorro evolucionado"
+            class="personaje"
+            @error="imagenNoDisponible = true"
+          />
+
+          <span v-else class="emoji-personaje">
+            {{ emoji }}
+          </span>
+
+          <span class="indicacion">
+             ¡Haz clic para poder ver mi evolución!
+          </span>
+        </button>
 
         <div class="texto-personaje">
-          ¡Tu compañero ha evolucionado!
+          <span>¡Lo hemos conseguido!</span>
+          <small>¡Estoy listo para nuevas aventuras!</small>
         </div>
+
       </section>
+
     </div>
+
+    <!-- VENTANA EMERGENTE: EVOLUCIÓN DEL ZORRO -->
+    <Transition name="modal">
+      <div
+        v-if="mostrarEvolucion"
+        class="fondo-modal"
+        @click.self="cerrarEvolucion"
+      >
+        <div class="ventana-evolucion">
+
+          <button
+            class="boton-cerrar"
+            @click="cerrarEvolucion"
+            aria-label="Cerrar evolución"
+          >
+            ×
+          </button>
+
+          <h2>¡El viaje de nuestro pequeño héroe!</h2>
+
+          <p class="descripcion-evolucion">
+            Desde el comienzo de la aventura hasta encontrar el tesoro.
+            ¡Mira cuánto ha evolucionado nuestro compañero!
+          </p>
+
+          <img
+            :src="imagenEvolucion"
+            alt="Proceso de evolución del zorro hasta conseguir el tesoro"
+            class="imagen-evolucion"
+          />
+
+        </div>
+      </div>
+    </Transition>
+
   </main>
 </template>
 
@@ -74,17 +118,33 @@ import { useRoute, useRouter } from "vue-router";
 const route = useRoute();
 const router = useRouter();
 
-const puntos = computed(() => Number(route.query.puntos || 0));
 const nivel = computed(() => Number(route.query.nivel || 1));
 const emoji = computed(() => route.query.emoji || "🦊");
 
 const imagenNoDisponible = ref(false);
+
+// Control de la ventana de evolución.
+const mostrarEvolucion = ref(false);
+
+function abrirEvolucion() {
+  mostrarEvolucion.value = true;
+}
+
+function cerrarEvolucion() {
+  mostrarEvolucion.value = false;
+}
 
 // Imagen del zorro evolucionado según el nivel.
 const imagenPersonaje = computed(() => {
   return `/imagenes/nivel${nivel.value}/zorro.png`;
 });
 
+// Imagen que muestra todo el proceso de evolución.
+const imagenEvolucion = computed(() => {
+  return `/imagenes/nivel${nivel.value}/evolucion.png`;
+});
+
+// Volver a jugar en el mismo nivel.
 function volverAJugar() {
   router.push({
     path: "/juego",
@@ -102,49 +162,55 @@ function volverAJugar() {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 45px;
-  overflow: hidden;
+  padding: 35px;
 
-  /* Imagen de fondo de toda la pantalla */
-  background-image: url("/imagenes/nivel1/resultado.png");
+  background-image: url("/imagenes/nivel1/fondo.png");
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
 
   color: #68472f;
   font-family: inherit;
+  overflow: hidden;
 }
 
-/* Capa transparente sobre el fondo */
 .capa-fondo {
   position: absolute;
   inset: 0;
-
+  background: rgba(255, 248, 235, 0.15);
 }
 
-/* Contenedor de las dos columnas */
+/* DISTRIBUCIÓN GENERAL */
 .contenido {
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 1250px;
+  max-width: 1350px;
   min-height: 650px;
 
   display: grid;
   grid-template-columns: 1fr 1fr;
   align-items: center;
-  gap: 35px;
-
-  padding: 45px;
-  background: rgba(255, 252, 245, 0.78);
-  border: 3px solid #c9a77d;
-  border-radius: 30px;
-  box-shadow: 0 10px 35px rgba(104, 71, 47, 0.18);
+  gap: 25px;
 }
 
-/* COLUMNA IZQUIERDA */
+/* PERGAMINO */
 .mensaje {
-  text-align: left;
+  min-height: 650px;
+  padding: 105px 12% 65px;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+
+  background-image: url("/imagenes/nivel1/pergamino.png");
+  background-size: 100% 100%;
+  background-position: center;
+  background-repeat: no-repeat;
+
+  animation: aparecerPergamino 1s ease both;
 }
 
 .etiqueta {
@@ -155,27 +221,27 @@ function volverAJugar() {
 }
 
 h1 {
-  margin: 15px 0;
+  margin: 12px 0;
   color: #80552f;
-  font-size: clamp(32px, 4vw, 48px);
+  font-size: clamp(30px, 3vw, 43px);
 }
 
 .subtitulo {
-  font-size: 18px;
+  font-size: 17px;
   color: #896d52;
 }
 
 .historia {
-  margin-top: 30px;
-  line-height: 1.8;
-  font-size: 16px;
+  margin-top: 20px;
+  line-height: 1.7;
+  font-size: 15px;
   color: #70543b;
 }
 
 .historia h2 {
   color: #95683e;
-  font-size: 23px;
-  margin-bottom: 15px;
+  font-size: 21px;
+  margin-bottom: 12px;
 }
 
 .frase-final {
@@ -183,43 +249,15 @@ h1 {
   color: #a87945;
 }
 
-/* PUNTUACIÓN */
-.puntuacion {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin: 25px 0;
-  padding: 15px 25px;
-  width: fit-content;
-  min-width: 190px;
-
-  background: #f2e3cc;
-  border: 2px solid #c9a77d;
-  border-radius: 20px;
-}
-
-.texto-puntos {
-  font-size: 15px;
-}
-
-.puntuacion strong {
-  margin: 5px 0;
-  font-size: 42px;
-  color: #93613a;
-}
-
-.unidad {
-  font-size: 15px;
-}
-
 /* BOTÓN */
 .boton-jugar {
-  padding: 16px 30px;
+  padding: 14px 27px;
+  margin-top: 25px;
   border: none;
   border-radius: 30px;
   background: #98704b;
   color: white;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: bold;
   cursor: pointer;
   transition: 0.3s;
@@ -227,59 +265,278 @@ h1 {
 
 .boton-jugar:hover {
   background: #765235;
-  transform: scale(1.05);
+  transform: scale(1.06);
 }
 
-/* COLUMNA DERECHA: PERSONAJE */
+/* ZORRO EVOLUCIONADO */
 .zona-personaje {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 25px;
+  gap: 15px;
+  animation: aparecerZorro 1.2s ease both;
+}
+
+.boton-personaje {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
 }
 
 .personaje {
   width: 100%;
-  max-width: 480px;
-  height: 500px;
+  max-width: 530px;
+  height: 520px;
   object-fit: contain;
-  filter: drop-shadow(0 12px 12px rgba(80, 52, 30, 0.18));
+
+  filter: drop-shadow(0 15px 18px rgba(80, 52, 30, 0.22));
+
+  animation: flotarZorro 3s ease-in-out infinite;
+  transition: filter 0.3s, transform 0.3s;
 }
 
-.emoji-personaje {
-  font-size: 220px;
+.boton-personaje:hover .personaje,
+.boton-personaje:focus-visible .personaje {
+  filter:
+    drop-shadow(0 0 12px rgba(255, 220, 110, 0.9))
+    drop-shadow(0 15px 18px rgba(80, 52, 30, 0.22));
+  transform: scale(1.06);
 }
 
+/* MENSAJE QUE APARECE AL PASAR EL RATÓN */
+.indicacion {
+  position: absolute;
+  bottom: 25px;
+  left: 50%;
+  transform: translate(-50%, 10px);
+
+  width: max-content;
+  max-width: 90%;
+  padding: 12px 22px;
+
+  background: rgba(255, 252, 235, 0.96);
+  border: 2px solid #e5bd63;
+  border-radius: 30px;
+
+  color: #765235;;
+  font-size: 15px;
+  font-weight: bold;
+  text-align: center;
+
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+
+  box-shadow: 0 5px 18px rgba(53, 91, 66, 0.2);
+
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease,
+    visibility 0.3s ease;
+}
+
+.boton-personaje:hover .indicacion,
+.boton-personaje:focus-visible .indicacion {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+/* MENSAJE DEL ZORRO */
 .texto-personaje {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
   padding: 15px 25px;
-  border-radius: 25px;
-  background: #f2e3cc;
+
+  background: rgba(255, 252, 245, 0.9);
   border: 2px solid #c9a77d;
+  border-radius: 25px;
+
   color: #80552f;
+  text-align: center;
+
+  animation: aparecerMensaje 1.5s ease both;
+}
+
+.texto-personaje span {
   font-size: 19px;
   font-weight: bold;
+}
+
+.texto-personaje small {
+  font-size: 14px;
+}
+
+/* MODAL DE EVOLUCIÓN */
+.fondo-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  padding: 25px;
+  background: rgba(40, 27, 16, 0.78);
+  backdrop-filter: blur(5px);
+}
+
+.ventana-evolucion {
+  position: relative;
+  width: 100%;
+  max-width: 900px;
+  max-height: 90vh;
+  overflow-y: auto;
+
+  padding: 35px;
+  border: 4px solid #c9a77d;
+  border-radius: 25px;
+
+  background: #fff8eb;
+  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.35);
+
   text-align: center;
 }
 
-/* ADAPTACIÓN A MÓVILES */
+.ventana-evolucion h2 {
+  margin: 0 35px 10px;
+  color: #80552f;
+  font-size: clamp(22px, 3vw, 32px);
+}
+
+.descripcion-evolucion {
+  color: #896d52;
+  line-height: 1.6;
+  margin-bottom: 20px;
+}
+
+.imagen-evolucion {
+  display: block;
+  width: 100%;
+  max-height: 60vh;
+  object-fit: contain;
+  border-radius: 15px;
+}
+
+.boton-cerrar {
+  position: absolute;
+  top: 12px;
+  right: 18px;
+
+  width: 42px;
+  height: 42px;
+  border: none;
+  border-radius: 50%;
+
+  background: #98704b;
+  color: white;
+  font-size: 30px;
+  line-height: 1;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.boton-cerrar:hover {
+  background: #765235;
+  transform: rotate(90deg);
+}
+
+/* ANIMACIONES */
+@keyframes flotarZorro {
+  0%, 100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-18px);
+  }
+}
+
+@keyframes aparecerPergamino {
+  from {
+    opacity: 0;
+    transform: translateX(-35px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes aparecerZorro {
+  from {
+    opacity: 0;
+    transform: translateX(45px) scale(0.9);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes aparecerMensaje {
+  from {
+    opacity: 0;
+    transform: translateY(15px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* TRANSICIÓN DEL MODAL */
+.modal-enter-active,
+.modal-leave-active {
+  transition: opacity 0.3s ease;
+}
+
+.modal-enter-active .ventana-evolucion,
+.modal-leave-active .ventana-evolucion {
+  transition: transform 0.3s ease;
+}
+
+.modal-enter-from,
+.modal-leave-to {
+  opacity: 0;
+}
+
+.modal-enter-from .ventana-evolucion,
+.modal-leave-to .ventana-evolucion {
+  transform: scale(0.85);
+}
+
+/* MÓVILES */
 @media (max-width: 800px) {
   .resultado {
-    padding: 20px;
+    padding: 15px;
   }
 
   .contenido {
     grid-template-columns: 1fr;
-    gap: 20px;
-    padding: 30px 22px;
+    gap: 0;
   }
 
   .mensaje {
-    text-align: center;
+    min-height: 600px;
+    padding: 85px 12% 55px;
   }
 
-  .puntuacion {
-    margin: 25px auto;
+  .zona-personaje {
+    padding-bottom: 20px;
   }
 
   .personaje {
@@ -289,6 +546,25 @@ h1 {
 
   .emoji-personaje {
     font-size: 150px;
+  }
+
+  .indicacion {
+    bottom: 10px;
+  }
+
+  .ventana-evolucion {
+    padding: 45px 15px 25px;
+  }
+
+  .fondo-modal {
+    padding: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .personaje,
+  .emoji-personaje {
+    animation: none;
   }
 }
 </style>

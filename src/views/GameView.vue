@@ -296,21 +296,11 @@ function siguienteActividad() {
 
   const siguiente = nivelActual.value.activities[indiceActual + 1];
 
-  // Si todavía quedan actividades, pasamos a la siguiente.
   if (siguiente) {
     actividadId.value = siguiente.id;
     reiniciarActividad();
   } else {
-    // Si hemos terminado todas, vamos al resultado final.
-    router.push({
-      path: "/resultado",
-      query: {
-        puntos: String(puntos.value),
-        nivel: String(nivelId),
-        personaje: nivelActual.value.character,
-        emoji: nivelActual.value.characterEmoji,
-      },
-    });
+    mensaje.value = "¡Enhorabuena! ¡Has completado este nivel! 🏆";
   }
 }
 </script>
