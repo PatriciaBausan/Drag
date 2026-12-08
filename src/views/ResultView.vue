@@ -147,7 +147,7 @@ const imagenEvolucion = computed(() => {
 // Volver a jugar en el mismo nivel.
 function volverAJugar() {
   router.push({
-    path: "/juego",
+    path: "/",
     query: {
       nivel: String(nivel.value)
     }

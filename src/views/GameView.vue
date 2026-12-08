@@ -30,7 +30,6 @@
 
     <!-- ZONA PRINCIPAL -->
     <section class="zona-juego">
-      <!-- PREGUNTAS -->
       <div class="columna-preguntas">
         <section class="preguntas">
           <article
@@ -115,10 +114,7 @@
         @click="limpiarRespuestas"
         :disabled="actividadSuperada"
       >
-        <img
-          src="/imagenes/nivel1/repetir.png"
-          alt="Repetir"
-        />
+        <img src="/imagenes/nivel1/repetir.png" alt="Repetir" />
       </button>
 
       <button
@@ -126,31 +122,39 @@
         @click="comprobarRespuestas"
         :disabled="actividadSuperada"
       >
-        <img
-          src="/imagenes/nivel1/comprobar.png"
-          alt="Comprobar"
-        />
+        <img src="/imagenes/nivel1/comprobar.png" alt="Comprobar" />
       </button>
     </section>
 
-    <!-- MENSAJE -->
-    <div v-if="mensaje" class="mensaje" :class="{ exito: actividadSuperada }">
-      <h2 v-if="actividadSuperada">¡Muy bien! ¡Actividad superada!</h2>
-
-      <p>{{ mensaje }}</p>
-
-      <div v-if="actividadSuperada" class="celebracion">
-        ¡Fantástico! ¡Has completado la actividad! 🎉
+    <!-- MENSAJE DE ERROR CENTRADO, SIN IMAGEN -->
+    <div
+      v-if="mensaje && !actividadSuperada"
+      class="superposicion-mensaje"
+      @click.self="mensaje = ''"
+    >
+      <div class="mensaje">
+        <p>{{ mensaje }}</p>
+        <button @click="mensaje = ''">Entendido</button>
       </div>
-<div v-if="actividadSuperada" class="continuar">
-  <button @click="siguienteActividad">
-    {{
-      numeroActividad === nivelActual.activities.length
-        ? "Ver resultado final 🏆"
-        : "Siguiente actividad →"
-    }}
-  </button>
-</div>
+    </div>
+
+    <!-- PERGAMINO DE ACTIVIDAD SUPERADA -->
+    <div v-if="actividadSuperada" class="superposicion-exito">
+      <div class="pergamino-exito">
+        <h2>¡Muy bien! ¡Actividad superada!</h2>
+
+        <p>¡Fantástico! ¡Has completado la actividad! 🎉</p>
+
+        <div class="continuar">
+          <button @click="siguienteActividad">
+            {{
+              numeroActividad === nivelActual.activities.length
+                ? "Ver resultado final 🏆"
+                : "Siguiente actividad →"
+            }}
+          </button>
+        </div>
+      </div>
     </div>
   </main>
 </template>
@@ -161,7 +165,6 @@ import { useRoute, useRouter } from "vue-router";
 import { levels } from "../data/levels";
 import { questions } from "../data/questions";
 import { stories } from "../data/stories";
-
 import StoryCard from "../components/StoryCard.vue";
 
 const route = useRoute();
@@ -300,7 +303,15 @@ function siguienteActividad() {
     actividadId.value = siguiente.id;
     reiniciarActividad();
   } else {
-    mensaje.value = "¡Enhorabuena! ¡Has completado este nivel! 🏆";
+    router.push({
+      path: "/resultado",
+      query: {
+        puntos: String(puntos.value),
+        nivel: String(nivelId),
+        personaje: nivelActual.value.character,
+        emoji: nivelActual.value.characterEmoji,
+      },
+    });
   }
 }
 </script>
@@ -708,7 +719,7 @@ function siguienteActividad() {
   object-position: center bottom;
 }
 
-/* DIÁLOGO DEL ZORRITO: MÁS ANCHO Y MENOS ALARGADO */
+/* DIÁLOGO DEL ZORRITO */
 .escenario :deep(.nube-dialogo) {
   right: 8px;
   bottom: 45%;
@@ -758,64 +769,132 @@ function siguienteActividad() {
   cursor: not-allowed;
 }
 
-/* BOTÓN SIGUIENTE ACTIVIDAD */
-.continuar {
-  margin-top: 20px;
+/* MENSAJE DE ERROR CENTRADO SIN IMAGEN */
+.superposicion-mensaje {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  box-sizing: border-box;
+  background: rgba(35, 23, 10, 0.45);
+  animation: aparecer 0.3s ease;
+}
+
+.mensaje {
+  width: min(550px, 95%);
+  padding: 35px 30px;
+  box-sizing: border-box;
+  background: linear-gradient(#fff5d9, #f3d9a5);
+  border: 4px solid #a65d25;
+  border-radius: 22px;
+  color: #713f12;
+  text-align: center;
+  font-size: 20px;
+  font-weight: bold;
+  box-shadow: 0 8px 25px #42200660;
+}
+
+.mensaje p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.mensaje button {
+  margin-top: 22px;
+  padding: 12px 28px;
+  border: 3px solid #75421f;
+  border-radius: 15px;
+  background: linear-gradient(#b87943, #75421f);
+  color: #fff8df;
+  font-size: 17px;
+  font-weight: bold;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #593416;
+  transition: 0.2s;
+}
+
+.mensaje button:hover {
+  transform: translateY(-3px);
+  filter: brightness(1.1);
+}
+
+/* PERGAMINO DE ÉXITO CENTRADO */
+.superposicion-exito {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  box-sizing: border-box;
+  background: rgba(35, 23, 10, 0.55);
+  animation: aparecer 0.4s ease;
+}
+
+.pergamino-exito {
+  width: min(650px, 95%);
+  min-height: 350px;
+  padding: 100px 70px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  background-image: url("/imagenes/nivel1/pergamino.png");
+  background-size: 100% 100%;
+  background-position: center;
+  background-repeat: no-repeat;
+  color: #593416;
+}
+
+.pergamino-exito h2 {
+  margin: 0 0 20px;
+  color: #245c20;
+  font-size: clamp(24px, 4vw, 34px);
+  text-shadow: 1px 2px 2px #fff3c4;
+}
+
+.pergamino-exito p {
+  margin: 0;
+  font-size: clamp(16px, 2.5vw, 21px);
+  font-weight: bold;
+  line-height: 1.5;
+}
+
+/* BOTÓN SIGUIENTE ACTIVIDAD EN MARRÓN */
+.pergamino-exito .continuar {
+  margin-top: 25px;
 }
 
 .continuar button {
   padding: 15px 32px;
   border: 3px solid #75421f;
   border-radius: 18px;
-  background: linear-gradient(#8acb57, #398b32);
-  border-color: #286326;
+  background: linear-gradient(#bd8958, #75421f);
   color: #fff8df;
   font-size: 19px;
   font-weight: bold;
-  text-shadow: 1px 2px 2px #633516;
+  text-shadow: 1px 2px 2px #593416;
   cursor: pointer;
-  box-shadow: 0 5px 0 #20521f;
+  box-shadow: 0 6px 0 #593416, 0 10px 20px #79533330;
   transition: 0.2s;
 }
 
 .continuar button:hover {
   transform: translateY(-3px);
+  filter: brightness(1.1);
 }
 
-/* MENSAJES */
-.mensaje {
-  max-width: 750px;
-  margin: 25px auto;
-  padding: 20px;
-  background: #fff0c2;
-  border: 4px solid #b87935;
-  border-radius: 20px;
-  color: #713f12;
-  text-align: center;
-  font-size: 18px;
-  font-weight: bold;
-}
-
-.mensaje.exito {
-  background: #dcfce7;
-  border-color: #22a447;
-  color: #166534;
-  animation: aparecer 0.5s ease;
-}
-
-.mensaje h2 {
-  margin-top: 0;
-  font-size: 30px;
-}
-
-.celebracion {
-  margin-top: 12px;
-}
-
+/* ANIMACIÓN */
 @keyframes aparecer {
   from {
     opacity: 0;
-    transform: scale(0.8);
+    transform: scale(0.9);
   }
 
   to {
@@ -944,7 +1023,6 @@ function siguienteActividad() {
     padding: 9px;
   }
 
-  /* DIÁLOGO DEL ZORRITO EN MÓVIL */
   .escenario :deep(.nube-dialogo) {
     width: 80%;
     max-width: 280px;
@@ -969,8 +1047,31 @@ function siguienteActividad() {
     height: 65px;
   }
 
-  .mensaje h2 {
+  .mensaje {
+    padding: 28px 20px;
+    font-size: 17px;
+  }
+
+  .mensaje button {
+    font-size: 16px;
+  }
+
+  .pergamino-exito {
+    min-height: 280px;
+    padding: 75px 35px;
+  }
+
+  .pergamino-exito h2 {
     font-size: 23px;
+  }
+
+  .pergamino-exito p {
+    font-size: 16px;
+  }
+
+  .pergamino-exito .continuar button {
+    padding: 12px 20px;
+    font-size: 16px;
   }
 }
 </style>
