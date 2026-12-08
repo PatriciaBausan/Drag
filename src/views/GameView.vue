@@ -1,7 +1,6 @@
-
 <template>
   <main class="juego">
-    <!-- CABECERA CON PERGAMINO -->
+
     <header class="cabecera-juego">
       <div class="titulo-principal">
         <h1>¡Aventura matemática!</h1>
@@ -9,29 +8,21 @@
       </div>
     </header>
 
-    <!-- INFORMACIÓN DEL JUEGO -->
-    <div class="informacion">
-      <span class="puntos">⭐ {{ puntos }} puntos</span>
-      <span class="actividad">
-        Actividad {{ numeroActividad }} de {{ nivelActual.activities.length }}
-      </span>
-    </div>
-
-    <!-- HISTORIA -->
     <section class="historia-superior">
       <StoryCard
         modo="historia"
         :personaje="personaje"
-        :nombre-personaje="nivelActual.character"
+        nombre-personaje="Zorrito"
         :dialogo="dialogo"
         :historia="historia"
       />
     </section>
 
-    <!-- ZONA PRINCIPAL -->
-    <section class="zona-juego">
+      <section class="zona-juego">
+
       <div class="columna-preguntas">
         <section class="preguntas">
+
           <article
             v-for="(pregunta, index) in preguntasActuales"
             :key="pregunta.id"
@@ -39,82 +30,88 @@
           >
             <h3>{{ index + 1 }}. {{ pregunta.text }}</h3>
 
-            <!-- DIBUJOS -->
             <div v-if="pregunta.type === 'counting'" class="dibujos">
-              <span v-for="numero in pregunta.quantity" :key="numero">
+              <span
+                v-for="numero in pregunta.quantity"
+                :key="numero"
+              >
                 {{ pregunta.emoji }}
               </span>
             </div>
 
-            <!-- RESPUESTA -->
             <div class="bloque-respuesta">
               <p class="titulo-respuesta">✏️ Tu respuesta</p>
 
-              <div
-                class="respuesta"
-                :class="comprobarRespuesta(index)"
-                @dragover.prevent
-                @drop.prevent="soltarRespuesta($event, index)"
-              >
-                {{
-                  respuestas[index] === null
-                    ? "Arrastra aquí"
-                    : respuestas[index]
-                }}
-              </div>
+              <DragDrop
+                :respuesta="respuestas[index]"
+                :posicion="index"
+                :deshabilitado="actividadSuperada"
+                :correcto="comprobarRespuesta(index) === 'correcto'"
+                :incorrecto="comprobarRespuesta(index) === 'incorrecto'"
+                @soltar="soltarRespuesta"
+              />
             </div>
 
-            <!-- OPCIONES -->
             <div class="bloque-opciones">
               <div class="rotulo-opciones">
                 <span>🎯 Elige tu respuesta</span>
               </div>
 
               <div class="lista-opciones">
-                <button
+                <OptionItem
                   v-for="opcion in pregunta.options"
                   :key="opcion"
-                  class="boton-madera"
-                  draggable="true"
-                  :disabled="actividadSuperada"
-                  @dragstart="arrastrarRespuesta($event, opcion, index)"
-                >
-                  {{ opcion }}
-                </button>
+                  :opcion="opcion"
+                  :posicion="index"
+                  :seleccionada="respuestas[index] === opcion"
+                  :deshabilitada="actividadSuperada"
+                />
               </div>
             </div>
           </article>
+
         </section>
       </div>
 
-      <!-- PERSONAJE -->
       <aside class="columna-personaje">
+
         <div class="marco-personaje">
+
           <div class="titulo-escenario">
-            {{ actividadActual.name }}
+            {{ actividadActual?.name }}
           </div>
 
           <div class="escenario">
             <StoryCard
               modo="personaje"
               :personaje="personaje"
-              :nombre-personaje="nivelActual.character"
+              nombre-personaje="Zorrito"
               :dialogo="dialogo"
               :historia="historia"
             />
           </div>
+
         </div>
+
+        <div class="actividad">
+          Actividad {{ numeroActividad }} de {{ actividades.length }}
+        </div>
+
       </aside>
+
     </section>
 
-    <!-- ACCIONES -->
     <section class="acciones">
+
       <button
         class="limpiar"
         @click="limpiarRespuestas"
         :disabled="actividadSuperada"
       >
-        <img src="/imagenes/nivel1/repetir.png" alt="Repetir" />
+        <img
+          src="/imagenes/nivel1/repetir.png"
+          alt="Repetir"
+        />
       </button>
 
       <button
@@ -122,87 +119,81 @@
         @click="comprobarRespuestas"
         :disabled="actividadSuperada"
       >
-        <img src="/imagenes/nivel1/comprobar.png" alt="Comprobar" />
+        <img
+          src="/imagenes/nivel1/comprobar.png"
+          alt="Comprobar"
+        />
       </button>
+
     </section>
 
-    <!-- MENSAJE DE ERROR CENTRADO, SIN IMAGEN -->
-    <div
-      v-if="mensaje && !actividadSuperada"
-      class="superposicion-mensaje"
-      @click.self="mensaje = ''"
-    >
-      <div class="mensaje">
-        <p>{{ mensaje }}</p>
-        <button @click="mensaje = ''">Entendido</button>
-      </div>
-    </div>
+    <GameFeedback
+      :mensaje="mensaje"
+      :mostrar="Boolean(mensaje)"
+      :superada="actividadSuperada"
+      :texto-boton="
+        numeroActividad === actividades.length
+          ? 'Ver resultado final '
+          : 'Siguiente actividad →'
+      "
+      @continuar="siguienteActividad"
+      @cerrar="cerrarMensaje"
+    />
 
-    <!-- PERGAMINO DE ACTIVIDAD SUPERADA -->
-    <div v-if="actividadSuperada" class="superposicion-exito">
-      <div class="pergamino-exito">
-        <h2>¡Muy bien! ¡Actividad superada!</h2>
-
-        <p>¡Fantástico! ¡Has completado la actividad! 🎉</p>
-
-        <div class="continuar">
-          <button @click="siguienteActividad">
-            {{
-              numeroActividad === nivelActual.activities.length
-                ? "Ver resultado final 🏆"
-                : "Siguiente actividad →"
-            }}
-          </button>
-        </div>
-      </div>
-    </div>
   </main>
 </template>
 
 <script setup>
 import { ref, computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { levels } from "../data/levels";
+
 import { questions } from "../data/questions";
 import { stories } from "../data/stories";
+
 import StoryCard from "../components/StoryCard.vue";
+import DragDrop from "../components/DragDrop.vue";
+import OptionItem from "../components/OptionItem.vue";
+import GameFeedback from "../components/GameFeedback.vue";
 
 const route = useRoute();
 const router = useRouter();
 
-const nivelId = Number(route.query.nivel || 1);
-
-const nivelActual = computed(() => {
-  return levels.find((level) => level.id === nivelId) || levels[0];
-});
+const actividades = [
+  { id: 1, name: "Las primeras cuentas" },
+  { id: 2, name: "Las flores mágicas" },
+  { id: 3, name: "Los amigos del bosque" },
+  { id: 4, name: "El camino secreto" },
+  { id: 5, name: "El tesoro del bosque" },
+];
 
 const actividadId = ref(
-  Number(route.query.actividad || nivelActual.value.activities[0].id),
+  Number(route.query.actividad || 1)
 );
 
 const actividadActual = computed(() => {
   return (
-    nivelActual.value.activities.find(
-      (activity) => activity.id === actividadId.value,
-    ) || nivelActual.value.activities[0]
+    actividades.find(
+      (activity) => activity.id === actividadId.value
+    ) || actividades[0]
   );
 });
 
 const preguntasActuales = computed(() => {
-  return actividadActual.value.questionIds
-    .map((id) => questions.find((question) => question.id === id))
-    .filter(Boolean);
+  return questions.filter(
+    (question) => question.activityId === actividadId.value
+  );
 });
 
 const historiaActual = computed(() => {
-  return stories.find((story) => story.id === actividadActual.value.storyId);
+  return stories.find(
+    (story) => story.activityId === actividadId.value
+  );
 });
 
 const respuestas = ref([]);
 const comprobado = ref(false);
 const actividadSuperada = ref(false);
 const mensaje = ref("");
-const puntos = ref(0);
 
 function reiniciarActividad() {
   respuestas.value = preguntasActuales.value.map(() => null);
@@ -213,36 +204,37 @@ function reiniciarActividad() {
 
 reiniciarActividad();
 
-const personaje = computed(() => nivelActual.value.characterEmoji);
-const dialogo = computed(() => historiaActual.value?.dialogue || "");
-const historia = computed(() => historiaActual.value?.story || "");
+const personaje = computed(() => "🦊");
 
-const numeroActividad = computed(() => {
-  return (
-    nivelActual.value.activities.findIndex(
-      (activity) => activity.id === actividadId.value,
-    ) + 1
-  );
+const dialogo = computed(() => {
+  return historiaActual.value?.dialogue || "";
 });
 
-function arrastrarRespuesta(event, respuesta, posicion) {
-  event.dataTransfer.setData("respuesta", String(respuesta));
-  event.dataTransfer.setData("posicion", String(posicion));
-}
+const historia = computed(() => {
+  return historiaActual.value?.story || "";
+});
 
-function soltarRespuesta(event, posicion) {
+const numeroActividad = computed(() => {
+  return actividades.findIndex(
+    (activity) => activity.id === actividadId.value
+  ) + 1;
+});
+
+function soltarRespuesta(datos) {
   if (actividadSuperada.value) return;
 
-  const respuesta = event.dataTransfer.getData("respuesta");
-  const posicionOrigen = Number(event.dataTransfer.getData("posicion"));
+  const { respuesta, posicion } = datos;
 
   if (respuesta === "") return;
-  if (posicionOrigen !== posicion) return;
 
   const pregunta = preguntasActuales.value[posicion];
 
+  if (!pregunta) return;
+
   const respuestaFinal =
-    typeof pregunta.options[0] === "number" ? Number(respuesta) : respuesta;
+    typeof pregunta.options[0] === "number"
+      ? Number(respuesta)
+      : respuesta;
 
   respuestas.value[posicion] = respuestaFinal;
 
@@ -252,7 +244,9 @@ function soltarRespuesta(event, posicion) {
 
 function comprobarRespuestas() {
   if (respuestas.value.some((respuesta) => respuesta === null)) {
-    mensaje.value = "¡Completa todas las respuestas antes de continuar!";
+    mensaje.value =
+      "¡Completa todas las respuestas antes de continuar!";
+
     comprobado.value = false;
     return;
   }
@@ -260,13 +254,16 @@ function comprobarRespuestas() {
   comprobado.value = true;
 
   const todasCorrectas = preguntasActuales.value.every(
-    (pregunta, index) => respuestas.value[index] === pregunta.correctAnswer,
+    (pregunta, index) =>
+      respuestas.value[index] === pregunta.correctAnswer
   );
 
   if (todasCorrectas) {
     actividadSuperada.value = true;
-    puntos.value += preguntasActuales.value.length * 10;
-    mensaje.value = "¡Fantástico! ¡Has completado la actividad! 🎉";
+
+    mensaje.value =
+      "¡Fantástico! ¡Has completado la actividad! ";
+
   } else {
     mensaje.value =
       "¡Casi lo consigues! Revisa las respuestas e inténtalo de nuevo.";
@@ -279,7 +276,7 @@ function comprobarRespuesta(posicion) {
   }
 
   return respuestas.value[posicion] ===
-    preguntasActuales.value[posicion].correctAnswer
+    preguntasActuales.value[posicion]?.correctAnswer
     ? "correcto"
     : "incorrecto";
 }
@@ -288,28 +285,32 @@ function limpiarRespuestas() {
   if (actividadSuperada.value) return;
 
   respuestas.value = preguntasActuales.value.map(() => null);
+
   comprobado.value = false;
   mensaje.value = "";
 }
 
+function cerrarMensaje() {
+  mensaje.value = "";
+}
+
 function siguienteActividad() {
-  const indiceActual = nivelActual.value.activities.findIndex(
-    (activity) => activity.id === actividadId.value,
+  const indiceActual = actividades.findIndex(
+    (activity) => activity.id === actividadId.value
   );
 
-  const siguiente = nivelActual.value.activities[indiceActual + 1];
+  const siguiente = actividades[indiceActual + 1];
 
   if (siguiente) {
     actividadId.value = siguiente.id;
     reiniciarActividad();
+
   } else {
     router.push({
       path: "/resultado",
       query: {
-        puntos: String(puntos.value),
-        nivel: String(nivelId),
-        personaje: nivelActual.value.character,
-        emoji: nivelActual.value.characterEmoji,
+        personaje: "Zorrito",
+        emoji: "🦊",
       },
     });
   }
@@ -332,7 +333,7 @@ function siguienteActividad() {
   overflow-x: hidden;
 }
 
-/* CABECERA CON PERGAMINO */
+/* CABECERA */
 .cabecera-juego {
   width: 100%;
   max-width: 1000px;
@@ -369,27 +370,7 @@ function siguienteActividad() {
   text-align: center;
 }
 
-/* INFORMACIÓN DEL JUEGO */
-.informacion {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin: 10px auto 20px;
-}
-
-.informacion span {
-  padding: 12px 18px;
-  border: 3px solid #a65d25;
-  border-radius: 22px;
-  background: linear-gradient(#ffe8a6, #e8a94e);
-  color: #593416;
-  font-weight: bold;
-  box-shadow: 0 4px 0 #75421f;
-}
-
-/* HISTORIA SUPERIOR */
+/* HISTORIA */
 .historia-superior {
   width: 100%;
   max-width: 1500px;
@@ -434,7 +415,7 @@ function siguienteActividad() {
   align-items: start;
 }
 
-/* COLUMNA IZQUIERDA */
+/* PREGUNTAS */
 .columna-preguntas {
   width: 100%;
   min-width: 0;
@@ -447,7 +428,6 @@ function siguienteActividad() {
   gap: 35px;
 }
 
-/* PERGAMINO DE CADA PREGUNTA */
 .pregunta {
   width: 100%;
   min-width: 0;
@@ -493,7 +473,7 @@ function siguienteActividad() {
   font-size: clamp(30px, 3.5vw, 45px);
 }
 
-/* ZONA DE RESPUESTA */
+/* RESPUESTAS */
 .bloque-respuesta {
   width: 100%;
   max-width: 600px;
@@ -514,31 +494,28 @@ function siguienteActividad() {
   z-index: 1;
 }
 
-.respuesta {
+.bloque-respuesta :deep(.zona-respuesta) {
   width: 100%;
   min-height: 65px;
+  margin: 5px 0 20px;
   padding: 12px;
   box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   background: #fff0b5;
   border: 4px dashed #e6a51a;
   border-radius: 22px;
   color: #713f12;
   font-size: 21px;
-  font-weight: bold;
 }
 
-.respuesta.correcto {
+.bloque-respuesta :deep(.zona-respuesta.correcto) {
   background: #bbf7d0;
-  border-color: #16a34a;
+  border: 4px solid #16a34a;
   color: #166534;
 }
 
-.respuesta.incorrecto {
+.bloque-respuesta :deep(.zona-respuesta.incorrecto) {
   background: #fecaca;
-  border-color: #dc2626;
+  border: 4px solid #dc2626;
   color: #991b1b;
 }
 
@@ -575,7 +552,6 @@ function siguienteActividad() {
     -1px -1px 1px #ffe8ad;
 }
 
-/* LOS NÚMEROS SOBRESALEN POR DEBAJO */
 .lista-opciones {
   width: 100%;
   display: flex;
@@ -589,18 +565,16 @@ function siguienteActividad() {
   margin-bottom: -30px;
 }
 
-/* NÚMEROS DE MADERA */
-.boton-madera {
+.lista-opciones :deep(.opcion) {
   width: clamp(58px, 6.5vw, 85px);
   height: clamp(58px, 6.5vw, 85px);
-  flex-shrink: 0;
+  min-width: 0;
+  min-height: 0;
   padding: 0;
-  background-color: transparent;
   background-image: url("/imagenes/nivel1/cuadrado-numero.png");
   background-size: 100% 100%;
   background-position: center;
   background-repeat: no-repeat;
-  border: none;
   color: #593416;
   font-size: clamp(25px, 2.8vw, 35px);
   font-weight: 900;
@@ -610,27 +584,25 @@ function siguienteActividad() {
   justify-content: center;
   cursor: grab;
   user-select: none;
-  transition:
-    transform 0.2s,
-    filter 0.2s;
+  transition: transform 0.2s, filter 0.2s;
 }
 
-.boton-madera:hover:not(:disabled) {
+.lista-opciones :deep(.opcion:hover) {
   transform: translateY(-4px) scale(1.05);
   filter: brightness(1.1);
 }
 
-.boton-madera:active {
+.lista-opciones :deep(.opcion:active) {
   cursor: grabbing;
   transform: scale(0.95);
 }
 
-.boton-madera:disabled {
+.lista-opciones :deep(.opcion.deshabilitada) {
   opacity: 0.55;
   cursor: not-allowed;
 }
 
-/* COLUMNA DERECHA: PERSONAJE */
+/* PERSONAJE */
 .columna-personaje {
   width: 100%;
   min-width: 0;
@@ -694,7 +666,7 @@ function siguienteActividad() {
   box-shadow: inset 0 0 15px #422006;
 }
 
-/* PERSONAJE DENTRO DEL ESCENARIO */
+/* ZORRITO */
 .escenario :deep(.zona-personaje) {
   position: absolute;
   inset: 0;
@@ -719,7 +691,7 @@ function siguienteActividad() {
   object-position: center bottom;
 }
 
-/* DIÁLOGO DEL ZORRITO */
+/* DIÁLOGO */
 .escenario :deep(.nube-dialogo) {
   right: 8px;
   bottom: 45%;
@@ -735,7 +707,23 @@ function siguienteActividad() {
   line-height: 1.3;
 }
 
-/* BOTONES DE IMAGEN */
+/* ACTIVIDAD FUERA DEL MARCO */
+.actividad {
+  position: relative;
+  width: fit-content;
+  margin: 25px auto 5px;
+  padding: 10px 22px;
+  border: 3px solid #a65d25;
+  border-radius: 22px;
+  background: linear-gradient(#ffe8a6, #e8a94e);
+  color: #593416;
+  font-weight: bold;
+  font-size: 16px;
+  white-space: nowrap;
+  box-shadow: 0 4px 0 #75421f;
+}
+
+/* ACCIONES */
 .acciones {
   display: flex;
   justify-content: center;
@@ -767,140 +755,6 @@ function siguienteActividad() {
 .acciones button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-}
-
-/* MENSAJE DE ERROR CENTRADO SIN IMAGEN */
-.superposicion-mensaje {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 20px;
-  box-sizing: border-box;
-  background: rgba(35, 23, 10, 0.45);
-  animation: aparecer 0.3s ease;
-}
-
-.mensaje {
-  width: min(550px, 95%);
-  padding: 35px 30px;
-  box-sizing: border-box;
-  background: linear-gradient(#fff5d9, #f3d9a5);
-  border: 4px solid #a65d25;
-  border-radius: 22px;
-  color: #713f12;
-  text-align: center;
-  font-size: 20px;
-  font-weight: bold;
-  box-shadow: 0 8px 25px #42200660;
-}
-
-.mensaje p {
-  margin: 0;
-  line-height: 1.5;
-}
-
-.mensaje button {
-  margin-top: 22px;
-  padding: 12px 28px;
-  border: 3px solid #75421f;
-  border-radius: 15px;
-  background: linear-gradient(#b87943, #75421f);
-  color: #fff8df;
-  font-size: 17px;
-  font-weight: bold;
-  cursor: pointer;
-  box-shadow: 0 4px 0 #593416;
-  transition: 0.2s;
-}
-
-.mensaje button:hover {
-  transform: translateY(-3px);
-  filter: brightness(1.1);
-}
-
-/* PERGAMINO DE ÉXITO CENTRADO */
-.superposicion-exito {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 20px;
-  box-sizing: border-box;
-  background: rgba(35, 23, 10, 0.55);
-  animation: aparecer 0.4s ease;
-}
-
-.pergamino-exito {
-  width: min(650px, 95%);
-  min-height: 350px;
-  padding: 100px 70px;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  text-align: center;
-  background-image: url("/imagenes/nivel1/pergamino.png");
-  background-size: 100% 100%;
-  background-position: center;
-  background-repeat: no-repeat;
-  color: #593416;
-}
-
-.pergamino-exito h2 {
-  margin: 0 0 20px;
-  color: #245c20;
-  font-size: clamp(24px, 4vw, 34px);
-  text-shadow: 1px 2px 2px #fff3c4;
-}
-
-.pergamino-exito p {
-  margin: 0;
-  font-size: clamp(16px, 2.5vw, 21px);
-  font-weight: bold;
-  line-height: 1.5;
-}
-
-/* BOTÓN SIGUIENTE ACTIVIDAD EN MARRÓN */
-.pergamino-exito .continuar {
-  margin-top: 25px;
-}
-
-.continuar button {
-  padding: 15px 32px;
-  border: 3px solid #75421f;
-  border-radius: 18px;
-  background: linear-gradient(#bd8958, #75421f);
-  color: #fff8df;
-  font-size: 19px;
-  font-weight: bold;
-  text-shadow: 1px 2px 2px #593416;
-  cursor: pointer;
-  box-shadow: 0 6px 0 #593416, 0 10px 20px #79533330;
-  transition: 0.2s;
-}
-
-.continuar button:hover {
-  transform: translateY(-3px);
-  filter: brightness(1.1);
-}
-
-/* ANIMACIÓN */
-@keyframes aparecer {
-  from {
-    opacity: 0;
-    transform: scale(0.9);
-  }
-
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
 }
 
 /* TABLET */
@@ -946,15 +800,6 @@ function siguienteActividad() {
     font-size: 14px;
   }
 
-  .informacion {
-    justify-content: center;
-  }
-
-  .informacion span {
-    padding: 10px 13px;
-    font-size: 14px;
-  }
-
   .historia-superior {
     margin: 20px auto;
   }
@@ -990,7 +835,7 @@ function siguienteActividad() {
     font-size: 32px;
   }
 
-  .respuesta {
+  .bloque-respuesta :deep(.zona-respuesta) {
     min-height: 55px;
     font-size: 17px;
   }
@@ -1001,7 +846,7 @@ function siguienteActividad() {
     margin-bottom: -25px;
   }
 
-  .boton-madera {
+  .lista-opciones :deep(.opcion) {
     width: 62px;
     height: 62px;
     font-size: 26px;
@@ -1034,44 +879,19 @@ function siguienteActividad() {
     line-height: 1.3;
   }
 
-  .acciones {
-    gap: 12px;
+  .actividad {
+    margin-top: 25px;
+    padding: 8px 16px;
+    font-size: 14px;
   }
 
-  .acciones button {
-    padding: 0;
+  .acciones {
+    gap: 12px;
   }
 
   .acciones button img {
     width: 150px;
     height: 65px;
-  }
-
-  .mensaje {
-    padding: 28px 20px;
-    font-size: 17px;
-  }
-
-  .mensaje button {
-    font-size: 16px;
-  }
-
-  .pergamino-exito {
-    min-height: 280px;
-    padding: 75px 35px;
-  }
-
-  .pergamino-exito h2 {
-    font-size: 23px;
-  }
-
-  .pergamino-exito p {
-    font-size: 16px;
-  }
-
-  .pergamino-exito .continuar button {
-    padding: 12px 20px;
-    font-size: 16px;
   }
 }
 </style>

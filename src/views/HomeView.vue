@@ -1,10 +1,8 @@
 <template>
   <main class="home">
 
-    <!-- CAPA SUAVE PARA MEJORAR LA LECTURA -->
     <div class="capa-fondo"></div>
 
-    <!-- DECORACIONES DE NÚMEROS -->
     <div class="numeros-fondo">
       <span class="numero n1">1</span>
       <span class="numero n2">2</span>
@@ -20,13 +18,12 @@
       <span class="numero n12">×</span>
     </div>
 
-    <!-- CONTENIDO PRINCIPAL -->
     <section class="contenido">
 
       <div class="inicio">
 
         <span class="etiqueta">
-          🦊 ¡Bienvenido a nuestro mundo mágico!
+          ¡Bienvenido a nuestro mundo mágico!
         </span>
 
         <h1>NUMILANDIA</h1>
@@ -65,10 +62,6 @@ function comenzarJuego() {
 
 <style scoped>
 
-/* =====================================
-   PANTALLA PRINCIPAL Y FONDO
-===================================== */
-
 .home {
   position: relative;
   min-height: 100vh;
@@ -77,18 +70,15 @@ function comenzarJuego() {
   justify-content: center;
   padding: 55px 8%;
   box-sizing: border-box;
-
-  /* IMAGEN DE FONDO */
   background-image: url("/imagenes/fondo.png");
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;
-
   font-family: Arial, sans-serif;
   overflow: hidden;
 }
 
-/* CAPA BEIGE TRANSPARENTE */
+/* CAPA DE FONDO */
 
 .capa-fondo {
   position: absolute;
@@ -111,9 +101,12 @@ function comenzarJuego() {
 .numero {
   position: absolute;
   font-weight: 900;
-  opacity: 0.18;
+  opacity: 1;
   user-select: none;
   animation: flotarNumero 5s ease-in-out infinite;
+
+  -webkit-text-stroke: 4px #593416;
+  paint-order: stroke fill;
 }
 
 .n1 {
@@ -419,7 +412,9 @@ function comenzarJuego() {
 
   .numero {
     font-size: 45px;
-    opacity: 0.12;
+  opacity: 1;
+  -webkit-text-stroke: 4px #593416;
+  paint-order: stroke fill;
   }
 }
 

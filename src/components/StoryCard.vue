@@ -1,3 +1,52 @@
+<!-- Componente para mostrar la historia y el diálogo del personaje -->
+
+<template>
+  <section
+    v-if="modo === 'personaje' || modo === 'completo'"
+    class="zona-personaje"
+  >
+    <div
+      class="personaje"
+      @click="hablar"
+      title="¡Pulsa para escucharme!"
+    >
+      <img
+        src="/imagenes/personajes/zorro.png"
+        alt="Zorrito de Numilandia"
+      />
+
+      <span class="indicacion">
+        ¡Pulsa sobre mí!
+      </span>
+    </div>
+
+    <div
+      v-if="mostrarDialogo"
+      class="nube-dialogo"
+    >
+      <h2>{{ nombrePersonaje }}</h2>
+
+      <p>
+        {{ textoVisible }}<span class="cursor">|</span>
+      </p>
+    </div>
+  </section>
+
+  <section
+    v-if="modo === 'historia' || modo === 'completo'"
+    class="historia"
+  >
+    <h2>Nuestra aventura</h2>
+
+    <p class="texto-historia">
+      {{ historia }}
+    </p>
+
+    <div class="preguntas">
+      <slot />
+    </div>
+  </section>
+</template>
 
 <script setup>
 import { ref, watch, onUnmounted } from "vue";
@@ -19,7 +68,6 @@ const mostrarDialogo = ref(false);
 let intervalo = null;
 let temporizadorCierre = null;
 
-// Limpiar los temporizadores
 function limpiarTemporizadores() {
   clearInterval(intervalo);
   clearTimeout(temporizadorCierre);
@@ -28,7 +76,6 @@ function limpiarTemporizadores() {
   temporizadorCierre = null;
 }
 
-// Mostrar el diálogo al pulsar el personaje
 function hablar() {
   limpiarTemporizadores();
 
@@ -45,7 +92,6 @@ function hablar() {
       clearInterval(intervalo);
       intervalo = null;
 
-      // Ocultar el mensaje después de 2,5 segundos
       temporizadorCierre = setTimeout(() => {
         mostrarDialogo.value = false;
         textoVisible.value = "";
@@ -55,69 +101,16 @@ function hablar() {
   }, 45);
 }
 
-// Reiniciar el diálogo cuando cambia la actividad
 watch(() => props.dialogo, () => {
   limpiarTemporizadores();
   mostrarDialogo.value = false;
   textoVisible.value = "";
 });
 
-// Limpiar al salir del componente
 onUnmounted(() => {
   limpiarTemporizadores();
 });
 </script>
-
-<template>
-  <!-- PERSONAJE -->
-  <section
-    v-if="modo === 'personaje' || modo === 'completo'"
-    class="zona-personaje"
-  >
-    <div
-      class="personaje"
-      @click="hablar"
-      title="¡Pulsa para escucharme!"
-    >
-      <img
-        src="/imagenes/personajes/zorro.png"
-        alt="Zorrito de Numilandia"
-      />
-
-      <span class="indicacion">
-        ¡Pulsa sobre mí!
-      </span>
-    </div>
-
-    <!-- NUBE DE DIÁLOGO -->
-    <div
-      v-if="mostrarDialogo"
-      class="nube-dialogo"
-    >
-      <h2>{{ nombrePersonaje }}</h2>
-
-      <p>
-        {{ textoVisible }}<span class="cursor">|</span>
-      </p>
-    </div>
-  </section>
-
-  <!-- HISTORIA -->
-  <section
-    v-if="modo === 'historia' || modo === 'completo'"
-    class="historia"
-  >
-    <h2>Nuestra aventura</h2>
-
-    <p class="texto-historia">
-      {{ historia }}
-    </p>
-
-    <div class="preguntas">
-      <slot />
-    </div>
-  </section>
-</template>
 
 <style scoped>
 /* ZONA DEL PERSONAJE */

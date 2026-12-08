@@ -1,11 +1,9 @@
-
 <template>
   <main class="resultado">
     <div class="capa-fondo"></div>
 
     <div class="contenido">
 
-      <!-- PARTE IZQUIERDA: PERGAMINO -->
       <section class="mensaje">
         <p class="etiqueta">¡AVENTURA COMPLETADA!</p>
 
@@ -36,11 +34,10 @@
         </div>
 
         <button class="boton-jugar" @click="volverAJugar">
-          ¡Volver a jugar! 
+          ¡Volver a jugar!
         </button>
       </section>
 
-      <!-- PARTE DERECHA: ZORRO EVOLUCIONADO -->
       <section class="zona-personaje">
 
         <button
@@ -61,7 +58,7 @@
           </span>
 
           <span class="indicacion">
-             ¡Haz clic para poder ver mi evolución!
+            ¡Haz clic para poder ver mi evolución!
           </span>
         </button>
 
@@ -74,56 +71,26 @@
 
     </div>
 
-    <!-- VENTANA EMERGENTE: EVOLUCIÓN DEL ZORRO -->
-    <Transition name="modal">
-      <div
-        v-if="mostrarEvolucion"
-        class="fondo-modal"
-        @click.self="cerrarEvolucion"
-      >
-        <div class="ventana-evolucion">
-
-          <button
-            class="boton-cerrar"
-            @click="cerrarEvolucion"
-            aria-label="Cerrar evolución"
-          >
-            ×
-          </button>
-
-          <h2>¡El viaje de nuestro pequeño héroe!</h2>
-
-          <p class="descripcion-evolucion">
-            Desde el comienzo de la aventura hasta encontrar el tesoro.
-            ¡Mira cuánto ha evolucionado nuestro compañero!
-          </p>
-
-          <img
-            :src="imagenEvolucion"
-            alt="Proceso de evolución del zorro hasta conseguir el tesoro"
-            class="imagen-evolucion"
-          />
-
-        </div>
-      </div>
-    </Transition>
+    <EvolutionModal
+      :mostrar="mostrarEvolucion"
+      :imagen="imagenEvolucion"
+      @cerrar="cerrarEvolucion"
+    />
 
   </main>
 </template>
 
 <script setup>
-import { ref, computed } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { ref } from "vue";
+import { useRouter } from "vue-router";
+import EvolutionModal from "../components/EvolutionModal.vue";
 
-const route = useRoute();
 const router = useRouter();
 
-const nivel = computed(() => Number(route.query.nivel || 1));
-const emoji = computed(() => route.query.emoji || "🦊");
+const emoji = "🦊";
 
 const imagenNoDisponible = ref(false);
 
-// Control de la ventana de evolución.
 const mostrarEvolucion = ref(false);
 
 function abrirEvolucion() {
@@ -134,24 +101,12 @@ function cerrarEvolucion() {
   mostrarEvolucion.value = false;
 }
 
-// Imagen del zorro evolucionado según el nivel.
-const imagenPersonaje = computed(() => {
-  return `/imagenes/nivel${nivel.value}/zorro.png`;
-});
+const imagenPersonaje = "/imagenes/nivel1/zorro.png";
 
-// Imagen que muestra todo el proceso de evolución.
-const imagenEvolucion = computed(() => {
-  return `/imagenes/nivel${nivel.value}/evolucion.png`;
-});
+const imagenEvolucion = "/imagenes/nivel1/evolucion.png";
 
-// Volver a jugar en el mismo nivel.
 function volverAJugar() {
-  router.push({
-    path: "/",
-    query: {
-      nivel: String(nivel.value)
-    }
-  });
+  router.push("/");
 }
 </script>
 
@@ -311,7 +266,7 @@ h1 {
   transform: scale(1.06);
 }
 
-/* MENSAJE QUE APARECE AL PASAR EL RATÓN */
+/* MENSAJE AL PASAR EL RATÓN */
 .indicacion {
   position: absolute;
   bottom: 25px;
@@ -326,7 +281,7 @@ h1 {
   border: 2px solid #e5bd63;
   border-radius: 30px;
 
-  color: #765235;;
+  color: #765235;
   font-size: 15px;
   font-weight: bold;
   text-align: center;
@@ -376,81 +331,6 @@ h1 {
   font-size: 14px;
 }
 
-/* MODAL DE EVOLUCIÓN */
-.fondo-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 10;
-
-  display: flex;
-  justify-content: center;
-  align-items: center;
-
-  padding: 25px;
-  background: rgba(40, 27, 16, 0.78);
-  backdrop-filter: blur(5px);
-}
-
-.ventana-evolucion {
-  position: relative;
-  width: 100%;
-  max-width: 900px;
-  max-height: 90vh;
-  overflow-y: auto;
-
-  padding: 35px;
-  border: 4px solid #c9a77d;
-  border-radius: 25px;
-
-  background: #fff8eb;
-  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.35);
-
-  text-align: center;
-}
-
-.ventana-evolucion h2 {
-  margin: 0 35px 10px;
-  color: #80552f;
-  font-size: clamp(22px, 3vw, 32px);
-}
-
-.descripcion-evolucion {
-  color: #896d52;
-  line-height: 1.6;
-  margin-bottom: 20px;
-}
-
-.imagen-evolucion {
-  display: block;
-  width: 100%;
-  max-height: 60vh;
-  object-fit: contain;
-  border-radius: 15px;
-}
-
-.boton-cerrar {
-  position: absolute;
-  top: 12px;
-  right: 18px;
-
-  width: 42px;
-  height: 42px;
-  border: none;
-  border-radius: 50%;
-
-  background: #98704b;
-  color: white;
-  font-size: 30px;
-  line-height: 1;
-  cursor: pointer;
-  transition: 0.3s;
-}
-
-.boton-cerrar:hover {
-  background: #765235;
-  transform: rotate(90deg);
-}
-
 /* ANIMACIONES */
 @keyframes flotarZorro {
   0%, 100% {
@@ -498,27 +378,6 @@ h1 {
   }
 }
 
-/* TRANSICIÓN DEL MODAL */
-.modal-enter-active,
-.modal-leave-active {
-  transition: opacity 0.3s ease;
-}
-
-.modal-enter-active .ventana-evolucion,
-.modal-leave-active .ventana-evolucion {
-  transition: transform 0.3s ease;
-}
-
-.modal-enter-from,
-.modal-leave-to {
-  opacity: 0;
-}
-
-.modal-enter-from .ventana-evolucion,
-.modal-leave-to .ventana-evolucion {
-  transform: scale(0.85);
-}
-
 /* MÓVILES */
 @media (max-width: 800px) {
   .resultado {
@@ -550,14 +409,6 @@ h1 {
 
   .indicacion {
     bottom: 10px;
-  }
-
-  .ventana-evolucion {
-    padding: 45px 15px 25px;
-  }
-
-  .fondo-modal {
-    padding: 12px;
   }
 }
 

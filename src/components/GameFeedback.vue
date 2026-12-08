@@ -1,24 +1,49 @@
-<!-- Página donde se va a mostrar si la respuesta es correcta o incorrecta -->
+<!-- Componente donde se va a mostrar si la respuesta es correcta o incorrecta -->
 
 <template>
-  <div v-if="mostrar && mensaje" class="superposicion-feedback">
+  <div
+    v-if="mostrar && mensaje"
+    class="superposicion-feedback"
+    @click.self="cerrar"
+  >
     <section
       class="feedback"
       :class="{ exito: superada, error: !superada }"
     >
+
+      <button
+        class="cerrar"
+        @click="cerrar"
+        aria-label="Cerrar mensaje"
+      >
+        ×
+      </button>
+
       <template v-if="superada">
-        <h2>¡Muy bien! ¡Actividad superada!</h2>
+        <h2>¡Muy bien! ¡Actividad superada! </h2>
+
         <p>{{ mensaje }}</p>
 
-        <button @click="emit('continuar')">
-          Siguiente actividad →
+        <button
+          class="boton-continuar"
+          @click="emit('continuar')"
+        >
+          {{ textoBoton }}
+        </button>
+      </template> 
+      <template v-else>
+        <h2>¡Tú puedes pequeño explorador! </h2>
+
+        <p>{{ mensaje }}</p>
+
+        <button
+          class="boton-continuar"
+          @click="cerrar"
+        >
+          Volver a intentarlo
         </button>
       </template>
 
-      <template v-else>
-        <h2>¡Tú puedes!</h2>
-        <p>{{ mensaje }}</p>
-      </template>
     </section>
   </div>
 </template>
@@ -29,21 +54,32 @@ defineProps({
     type: String,
     default: ""
   },
+
   superada: {
     type: Boolean,
     default: false
   },
+
   mostrar: {
     type: Boolean,
     default: false
+  },
+
+  textoBoton: {
+    type: String,
+    default: "Siguiente actividad →"
   }
 });
 
-const emit = defineEmits(["continuar"]);
+const emit = defineEmits(["continuar", "cerrar"]);
+
+function cerrar() {
+  emit("cerrar");
+}
 </script>
 
 <style scoped>
-/* FONDO OSCURECIDO */
+/* FONDO OSCURO */
 .superposicion-feedback {
   position: fixed;
   inset: 0;
@@ -54,93 +90,144 @@ const emit = defineEmits(["continuar"]);
   align-items: center;
 
   padding: 20px;
-  box-sizing: border-box;
 
-  background: rgba(35, 23, 10, 0.45);
-  animation: aparecer 0.3s ease;
+  background: rgba(35, 23, 10, 0.60);
 }
 
-/* MENSAJE CENTRADO */
+/* VENTANA PRINCIPAL */
 .feedback {
-  width: min(550px, 95%);
-  padding: 35px 30px;
+  position: relative;
+
+  width: 90%;
+  max-width: 650px;
+  min-height: 280px;
+
+  padding: 65px 45px 45px;
   box-sizing: border-box;
 
-  border-radius: 22px;
-  text-align: center;
-  font-weight: bold;
+  border: 6px solid #a65d25;
+  border-radius: 35px;
 
-  box-shadow: 0 8px 25px #42200660;
-  animation: aparecer 0.4s ease;
-}
+  background: linear-gradient(
+    #fff5d9,
+    #f3d9a5
+  );
 
-/* MENSAJE DE ÉXITO */
-.feedback.exito {
-  background: linear-gradient(#fff5d9, #f3d9a5);
-  border: 4px solid #a65d25;
-  color: #593416;
-}
-
-/* MENSAJE DE ERROR */
-.feedback.error {
-  background: linear-gradient(#fff5d9, #f3d9a5);
-  border: 4px solid #a65d25;
-  color: #713f12;
-}
-
-.feedback h2 {
-  margin: 0 0 15px;
   color: #75421f;
-  font-size: clamp(23px, 4vw, 30px);
+  text-align: center;
+
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.35),
+    inset 0 0 15px rgba(166, 93, 37, 0.15);
+
+  animation: aparecer 0.35s ease;
 }
 
+/* BOTÓN X */
+.cerrar {
+  position: absolute;
+  top: 12px;
+  right: 18px;
+
+  width: 42px;
+  height: 42px;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  border: none;
+  border-radius: 50%;
+
+  background: #98704b;
+  color: white;
+
+  font-size: 30px;
+  line-height: 1;
+
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.cerrar:hover {
+  background: #765235;
+  transform: rotate(90deg);
+}
+
+/* TÍTULO */
+.feedback h2 {
+  margin: 0 0 25px;
+
+  color: #75421f;
+  font-size: clamp(25px, 4vw, 34px);
+}
+
+/* MENSAJE */
 .feedback p {
-  margin: 0;
-  line-height: 1.5;
-  font-size: 19px;
+  margin: 0 0 25px;
+
+  font-size: clamp(18px, 2.5vw, 22px);
+  line-height: 1.6;
 }
 
-/* BOTÓN MARRÓN */
-.feedback button {
-  margin-top: 25px;
-  padding: 14px 28px;
+.feedback  {
+  margin-top: -10px;
+  font-size: 17px;
+}
+
+/* BOTÓN CONTINUAR */
+.boton-continuar {
+  padding: 16px 30px;
 
   border: 3px solid #75421f;
-  border-radius: 16px;
+  border-radius: 18px;
 
-  background: linear-gradient(#bd8958, #75421f);
-  color: #fff8df;
+  background: linear-gradient(
+    #bd8958,
+    #75421f
+  );
 
-  font-size: 17px;
+  color: white;
+  font-size: 19px;
   font-weight: bold;
 
   cursor: pointer;
-  box-shadow: 0 5px 0 #593416;
-  transition: 0.2s;
+  transition: transform 0.2s;
 }
 
-.feedback button:hover {
-  transform: translateY(-3px);
-  filter: brightness(1.1);
+.boton-continuar:hover {
+  transform: scale(1.06);
 }
 
-/* ANIMACIÓN */
+/* ANIMACIÓN DE APARICIÓN DE LA VENTANA */
 @keyframes aparecer {
   from {
     opacity: 0;
-    transform: scale(0.9);
+    transform: translateY(10px) scale(0.9);
   }
 
   to {
     opacity: 1;
-    transform: scale(1);
+    transform: translateY(0) scale(1);
   }
 }
 
-/* MÓVIL */
-@media (max-width: 550px) {
+/* MÓVILES */
+@media (max-width: 480px) {
   .feedback {
-    padding: 28px 20px;
+    width: 95%;
+    min-height: 240px;
+
+    padding: 60px 20px 30px;
+
+    border-width: 4px;
+    border-radius: 25px;
+  }
+
+  .cerrar {
+    width: 38px;
+    height: 38px;
+    font-size: 27px;
   }
 
   .feedback h2 {
@@ -148,11 +235,11 @@ const emit = defineEmits(["continuar"]);
   }
 
   .feedback p {
-    font-size: 16px;
+    font-size: 17px;
   }
 
-  .feedback button {
-    padding: 12px 22px;
+  .boton-continuar {
+    padding: 13px 20px;
     font-size: 16px;
   }
 }

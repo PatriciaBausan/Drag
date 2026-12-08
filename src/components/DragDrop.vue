@@ -1,4 +1,5 @@
-<!-- Página para crear los espacios donde arrastrar opciones -->
+<!-- Componente para crear los espacios donde arrastrar opciones -->
+
 <template>
   <div
     class="zona-respuesta"
@@ -10,17 +11,25 @@
     @dragover="permitirSoltar"
     @drop="soltarRespuesta"
   >
-    <span v-if="respuesta === null">Arrastra aquí tu respuesta</span>
-    <span v-else>{{ respuesta }}</span>
+    <span v-if="respuesta === null">
+      Arrastra aquí tu respuesta
+    </span>
+
+    <span v-else>
+      {{ respuesta }}
+    </span>
   </div>
 </template>
-
 
 <script setup>
 const props = defineProps({
   respuesta: {
     type: [String, Number],
     default: null
+  },
+  posicion: {
+    type: Number,
+    required: true
   },
   deshabilitado: {
     type: Boolean,
@@ -50,10 +59,18 @@ function soltarRespuesta(event) {
   event.preventDefault();
 
   const respuesta = event.dataTransfer.getData("respuesta");
+  const posicionOrigen = Number(
+    event.dataTransfer.getData("posicion")
+  );
 
   if (respuesta === "") return;
 
-  emit("soltar", respuesta);
+  if (posicionOrigen !== props.posicion) return;
+
+  emit("soltar", {
+    respuesta,
+    posicion: props.posicion
+  });
 }
 </script>
 
