@@ -308,10 +308,6 @@ function siguienteActividad() {
   } else {
     router.push({
       path: "/resultado",
-      query: {
-        personaje: "Zorrito",
-        emoji: "🦊",
-      },
     });
   }
 }
